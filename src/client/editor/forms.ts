@@ -1,0 +1,139 @@
+import { ref } from 'vue';
+import { validateEngine } from '../../shared/search.ts';
+import { allowMove } from '../board/move.ts';
+import { commit } from '../collection.ts';
+import { updateAccess } from '../session.ts';
+import { state, engines, chooseEngine, locate, type EditView, type Dialog } from '../state.ts';
+import { normalizeUrl, uid } from '../ui/elements.ts';
+import { animate } from '../ui/motion.ts';
+import { errorMessage } from '../ui/feedback.ts';
+import { closeDialog } from './dialog.ts';
+
+type Fields = Record<string, string>;
+async function saveItem(dialog: EditView, fields: Fields) {
+  const name = fields.name.trim();
+  if (!name) throw new Error('请填写名称');
+  const target = state.data.sections.find((section) => section.id === fields.section);
+  const { id, type } = dialog;
+  const url =
+    type === 'engine'
+      ? validateEngine({ name, url: fields.url }).url
+      : type === 'link'
+        ? normalizeUrl(fields.url)
+        : '';
+  if (type === 'link' && (!target || (id && !allowMove([id], target)))) return;
+  await closeDialog();
+  commit(
+    () => {
+      switch (type) {
+        case 'engine': {
+          const current = engines().find((item) => item.id === id);
+          if (current) Object.assign(current, { name, url });
+          else {
+            const entry = { id: uid(), name, url };
+            engines().push(entry);
+            chooseEngine(entry.id);
+          }
+          break;
+        }
+        case 'section': {
+          const current = state.data.sections.find((section) => section.id === id);
+          const values = { name, private: fields.private === 'on' };
+          if (current) Object.assign(current, values);
+          else state.data.sections.push({ ...values, id: uid(), links: [] });
+          break;
+        }
+        case 'link': {
+          if (!target) return;
+          const current = id && locate(id);
+          const values = { name, url, desc: fields.desc.trim() };
+          if (!current) target.links.unshift({ ...values, id: uid() });
+          else {
+            Object.assign(current.link, values);
+            if (current.section !== target) {
+              current.section.links = current.section.links.filter((item) => item.id !== id);
+              target.links.push(current.link);
+            }
+          }
+          break;
+        }
+      }
+    },
+    `已${id ? '更新' : '添加'}「${name}」`,
+  );
+}
+
+export function useEditorForm(dialog: Dialog) {
+  const error = ref('');
+  const submitting = ref(false);
+  function invalid(message: string, input: HTMLElement | null) {
+    error.value = message;
+    if (!input) return;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus({ preventScroll: true });
+    animate(
+      input.closest('.field'),
+      [
+        { translate: '0 0' },
+        { translate: '-3px 0', offset: 0.25 },
+        { translate: '3px 0', offset: 0.55 },
+        { translate: '0 0' },
+      ],
+      260,
+      { channel: 'validation' },
+    );
+  }
+  function reportInvalid(event: Event) {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+    if (field.form?.querySelector(':invalid') !== field) return;
+    const label = field.closest('.field')?.querySelector('span')?.textContent || '内容';
+    invalid(
+      field.validity.valueMissing
+        ? `请填写${label}`
+        : field.validity.tooShort
+          ? '新密码至少需要 12 个字符'
+          : '请检查填写的内容',
+      field,
+    );
+  }
+  function clearInvalid(event: Event) {
+    if (event.target instanceof HTMLElement && event.target.hasAttribute('aria-invalid')) {
+      event.target.removeAttribute('aria-invalid');
+      error.value = '';
+    }
+  }
+  async function save(event: Event) {
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement) || submitting.value) return;
+    const fields: Fields = {};
+    for (const [key, value] of new FormData(form))
+      if (typeof value === 'string') fields[key] = value;
+    submitting.value = true;
+    try {
+      switch (dialog.type) {
+        case 'login':
+        case 'setup':
+        case 'password': {
+          const { newPassword, repeat } = fields;
+          if (newPassword !== repeat)
+            return invalid('两次输入的新密码不一致', form.querySelector('[name="repeat"]'));
+          delete fields.repeat;
+          await updateAccess(dialog.type, fields);
+          break;
+        }
+        case 'engine':
+        case 'section':
+        case 'link':
+          if (state.admin) await saveItem(dialog, fields);
+      }
+    } catch (reason) {
+      const field =
+        fields.name === undefined ? 'input' : fields.name.trim() ? '[name="url"]' : '[name="name"]';
+      invalid(errorMessage(reason), form.querySelector(field));
+    } finally {
+      submitting.value = false;
+    }
+  }
+  return { error, submitting, save, reportInvalid, clearInvalid };
+}

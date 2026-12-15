@@ -1,0 +1,95 @@
+.welcome {
+  display: grid;
+  justify-items: center;
+  margin: clamp(44px, 12vh, 132px) auto 0;
+  max-width: 420px;
+  text-align: center;
+}
+.welcome__icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.welcome__icon svg {
+  width: 26px;
+  height: 26px;
+}
+.welcome h2 {
+  font-size: 19px;
+  margin: 18px 0 6px;
+}
+.welcome p {
+  margin: 0 0 22px;
+  font-size: 13px;
+  text-wrap: balance;
+  line-height: 1.8;
+  color: var(--text-2);
+}
+.welcome .btn {
+  padding: 11px 24px;
+  font-size: 14px;
+}
+.group__title > span:first-of-type {
+  overflow-wrap: anywhere;
+}
+.private-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.public-badge {
+  color: var(--accent-hover);
+  font-weight: 500;
+  font-size: 11px;
+  flex: none;
+}
+.group__title .private-badge svg,
+.tabs .tab svg {
+  width: 13px;
+  height: 13px;
+  color: inherit;
+}
+.privacy-option {
+  display: flex;
+  align-items: flex-start;
+  padding: 14px;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.privacy-option input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0;
+  accent-color: var(--accent);
+}
+.privacy-option strong {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+.privacy-option small {
+  display: block;
+  color: var(--text-2);
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.privacy-option:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.privacy-option:has(:checked) strong {
+  color: var(--accent-hover);
+}
