@@ -1,17 +1,19 @@
+import { ui } from '../i18n.ts';
 import type { Section } from '../../shared/collection.ts';
+import { visitorCanSee, sharedCount } from './visibility.ts';
 import { commit } from '../collection.ts';
 import { closeDialog } from '../editor/dialog.ts';
 import { locate, state } from '../state.ts';
 
-function allowMove(ids: string[], target: Section) {
-  const count = ids.filter((id) => locate(id)?.section.private).length;
-  return (
-    target.private ||
-    !count ||
-    window.confirm(
-      `移到「${target.name}」后，${count} 个私密链接和备注将对所有访客公开。继续移动吗？`,
-    )
-  );
+function allowMove(ids: string[], target: Section, keepShared = true) {
+  const sources = ids.map(locate).filter((item) => item !== null);
+  if (!target.private) {
+    const count = sources.filter(({ section, link }) => !visitorCanSee(section, link)).length;
+    return !count || window.confirm(ui.value.board.confirmMove(target.name, count));
+  }
+  const revealsName =
+    keepShared && sources.some(({ link }) => link.shared) && sharedCount(target) === 0;
+  return !revealsName || window.confirm(ui.value.board.shareDestination(target.name));
 }
 
 function moveLinks(ids: string[], targetId: string, beforeId: string | null = null) {
@@ -32,13 +34,16 @@ function moveLinks(ids: string[], targetId: string, beforeId: string | null = nu
       const index = beforeId
         ? target.links.findIndex((l) => l.id === beforeId)
         : target.links.length;
+      if (!target.private) for (const link of links) delete link.shared;
       target.links.splice(index < 0 ? target.links.length : index, 0, ...links);
       state.selected.clear();
       state.selecting = false;
     },
     from === targetId && ids.length === 1
-      ? `已调整「${links[0].name}」的位置`
-      : `已将${links.length > 1 ? ` ${links.length} 个链接` : `「${links[0].name}」`}移到「${target.name}」`,
+      ? ui.value.board.reordered(links[0].name)
+      : links.length > 1
+        ? ui.value.board.movedMany(links.length, target.name)
+        : ui.value.board.movedOne(links[0].name, target.name),
   );
 }
 
@@ -71,7 +76,7 @@ function stepSection(direction: number) {
       state.data.sections[next],
       state.data.sections[index],
     ];
-  }, '已调整板块顺序');
+  }, ui.value.board.orderChanged);
 }
 
 export { allowMove, moveLinks, moveToSection, stepLink, stepSection };

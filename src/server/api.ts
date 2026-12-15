@@ -26,17 +26,16 @@ function getCollection(req: IncomingMessage, res: ServerResponse, store: Store, 
 }
 
 async function putCollection(req: IncomingMessage, res: ServerResponse, store: Store, auth: Auth) {
-  if (!auth.session(req)) return send(res, 401, { error: '请先登录' });
+  if (!auth.session(req)) reject(401, 'loginRequired');
   const match = /^"([1-9]\d{0,14})"$/.exec(req.headers['if-match'] ?? '');
-  if (!match) return send(res, 428, { error: '缺少版本号，请重新加载' });
+  if (!match) reject(428, 'missingVersion');
   const data = await readJson(req, MAX_COLLECTION_BYTES);
   validateCollection(data);
   // Re-check after reading the body in case the session was revoked mid-request.
-  if (!auth.session(req)) return send(res, 401, { error: '请重新登录' });
+  if (!auth.session(req)) reject(401, 'sessionExpired');
   const version = Number(match[1]);
   store.backup();
-  if (!store.save(data, version))
-    return send(res, 412, { error: '其他页面已更新收藏，本次修改未覆盖新版本' });
+  if (!store.save(data, version)) reject(412, 'versionConflict');
   res.setHeader('ETag', `"${version + 1}"`);
   return send(res, 200, { ok: true });
 }
@@ -51,12 +50,12 @@ export function serveApi(
   if (req.method === 'GET' || req.method === 'HEAD') {
     if (route === '/api/health') return send(res, 200, { ok: true });
     if (route === '/api/data') return getCollection(req, res, store, auth);
-    return send(res, 404, { error: '未找到资源' });
+    reject(404, 'notFound');
   }
   if (route === '/api/data' && req.method === 'PUT') return putCollection(req, res, store, auth);
   const action = sessions.get(route);
   if (req.method === 'POST' && action) return manageSession(req, res, action, auth);
-  reject(405, '不支持此操作');
+  reject(405, 'unsupportedMethod');
 }
 
 async function manageSession(

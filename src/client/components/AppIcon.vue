@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ name: 'lock' | 'grip' | 'plus' | 'edit' | 'folder' | 'arrow' | 'check' | 'undo' }>();
+defineProps<{
+  name: 'globe' | 'lock' | 'grip' | 'plus' | 'edit' | 'folder' | 'arrow' | 'check' | 'undo';
+}>();
 </script>
 <template>
   <svg
@@ -14,6 +16,11 @@ defineProps<{ name: 'lock' | 'grip' | 'plus' | 'edit' | 'folder' | 'arrow' | 'ch
     <template v-if="name === 'lock'">
       <rect x="5" y="10" width="14" height="11" rx="2.5" />
       <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+    </template>
+    <template v-else-if="name === 'globe'">
+      <circle cx="12" cy="12" r="9.25" />
+      <ellipse cx="12" cy="12" rx="4" ry="9.25" />
+      <path d="M3 12h18" />
     </template>
     <template v-else-if="name === 'grip'">
       <circle cx="9" cy="5" r="1.5" />

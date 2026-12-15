@@ -57,8 +57,6 @@ test('web search never filters or rerenders the collection and always uses the s
   const urls = {
     google: 'https://www.google.com/search?q=',
     bing: 'https://www.bing.com/search?q=',
-    baidu: 'https://www.baidu.com/s?wd=',
-    duckduckgo: 'https://duckduckgo.com/?q=',
   };
   for (const [engine, prefix] of Object.entries(urls)) {
     await page.getByRole('combobox', { name: '搜索引擎', exact: true }).selectOption(engine);
@@ -169,7 +167,7 @@ test('the search controls fit a small phone with usable touch targets in both mo
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.locator('#search-engine').selectOption('duckduckgo');
+  await page.locator('#search-engine').selectOption('bing');
   await page.locator('#search').fill('正在整理');
   const web = await page.locator('#search-form').evaluate((node) => {
     const input = node.querySelector('input')!.getBoundingClientRect();
@@ -236,7 +234,7 @@ test('search geometry stays fixed across slash entry, clearing, and different en
       expect(Math.abs(frame.x - initial.x)).toBeLessThan(0.5);
       expect(Math.abs(frame.width - initial.width)).toBeLessThan(0.5);
     }
-    for (const engine of ['duckduckgo', 'long-name', 'google']) {
+    for (const engine of ['bing', 'long-name', 'google']) {
       await page.locator('#search-engine').selectOption(engine);
       const rect = await boxOf(page.locator('#search'));
       expect(Math.abs(rect.x - initial.x)).toBeLessThan(0.5);
@@ -261,7 +259,7 @@ test('arrow keys cycle through the filter and every configured engine, preservin
   const input = page.locator('#search');
   await input.fill('正在整理 关键词');
   await input.evaluate((node: HTMLInputElement) => node.setSelectionRange(2, 5));
-  for (const engine of ['bing', 'baidu', 'duckduckgo', 'custom-cycle']) {
+  for (const engine of ['bing', 'custom-cycle']) {
     await input.press('ArrowDown');
     await expect(page.locator('#search-engine')).toHaveValue(engine);
     await expect(input).toBeFocused();

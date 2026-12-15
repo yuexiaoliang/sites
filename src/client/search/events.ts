@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { layoutSnapshot, restoreLayout } from '../board/layout.ts';
 import { openDialog } from '../editor/dialog.ts';
 import { hideSearchHelp, searchHelpOpen } from './help.ts';
@@ -62,7 +63,7 @@ function setSearchTarget(target: string | null, direction = 0) {
       );
     }
   }
-  speak(`已切换到 ${filtering ? '筛选收藏' : currentEngine().name}`);
+  speak(ui.value.search.switched(filtering ? ui.value.search.filter : currentEngine().name));
 }
 
 function cycleSearchTarget(direction: number, { includeFilter = false } = {}) {
@@ -82,13 +83,13 @@ function submitSearch() {
     try {
       window.open(buildUrl(currentEngine(), query), '_blank', 'noopener,noreferrer');
     } catch {
-      notify('搜索网址无效，请在管理搜索引擎中检查模板');
+      notify(ui.value.search.badTemplate);
       return;
     }
   } else {
     const link = visibleSections.value.flatMap((section) => section.links)[0];
     if (!link) {
-      speak('没有匹配的收藏');
+      speak(ui.value.search.noMatch);
       return;
     }
     window.open(safeHref(link.url), '_blank', 'noopener,noreferrer');

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { cli } from './messages.ts';
 import { serveAsset } from './assets.ts';
 import { serveApi } from './api.ts';
 import { openStore } from './db/store.ts';
@@ -13,7 +14,7 @@ interface ServerOptions {
 export function createApplication({ directory, importFile, siteOrigin }: ServerOptions) {
   const origin = siteOrigin ? new URL(siteOrigin) : undefined;
   if (origin && (origin.protocol !== 'https:' || origin.origin !== siteOrigin))
-    throw new Error('SITE_ORIGIN 必须为 HTTPS 来源，例如 https://example.com');
+    throw new Error(cli.origin);
   const store = openStore(directory, importFile);
   let auth: ReturnType<typeof makeAuth>;
   try {
@@ -27,7 +28,7 @@ export function createApplication({ directory, importFile, siteOrigin }: ServerO
     try {
       store.backup();
     } catch (error) {
-      console.error('备份失败', error);
+      console.error(cli.backupFailed, error);
     }
   }, 3600000).unref();
 
@@ -35,7 +36,7 @@ export function createApplication({ directory, importFile, siteOrigin }: ServerO
     protectRequest(req, res, origin);
     const route = (req.url ?? '/').split('?')[0];
     if (route.startsWith('/api/')) return serveApi(req, res, route, store, auth);
-    if (req.method !== 'GET' && req.method !== 'HEAD') reject(405, '不支持此操作');
+    if (req.method !== 'GET' && req.method !== 'HEAD') reject(405, 'unsupportedMethod');
     await serveAsset(res, route);
   }
   return {

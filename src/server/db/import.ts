@@ -1,21 +1,35 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { errors, ValidationError } from '../../shared/errors.ts';
+import { terminalLocale } from '../messages.ts';
 import { defaults } from '../../shared/search.ts';
 import { validateCollection, isRecord, type Collection } from '../../shared/collection.ts';
 
 function withId(value: unknown) {
-  if (!isRecord(value)) throw new Error('导入条目格式无效');
+  if (!isRecord(value)) throw new ValidationError('linkFormat');
   return { ...value, id: value.id || randomUUID() };
 }
 
-// Older exports don't specify visibility. Import them as private.
 export function importData(filename?: string | null): Collection {
-  const data: unknown = filename ? JSON.parse(readFileSync(filename, 'utf8')) : { sections: [] };
-  if (!isRecord(data) || !Array.isArray(data.sections)) throw new Error('导入文件缺少板块');
+  try {
+    return parseImport(filename ? JSON.parse(readFileSync(filename, 'utf8')) : { sections: [] });
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new Error(errors[terminalLocale].invalidJson, { cause: error });
+    if (error instanceof ValidationError)
+      throw new Error(errors[terminalLocale][error.code], { cause: error });
+    throw error;
+  }
+}
+
+// Older exports don't specify visibility. Import them as private.
+function parseImport(data: unknown): Collection {
+  if (!isRecord(data) || !Array.isArray(data.sections))
+    throw new ValidationError('missingSections');
   const collection = {
     sections: data.sections.map((section: unknown) => {
       if (!isRecord(section) || !Array.isArray(section.links))
-        throw new Error('板块必须包含链接列表');
+        throw new ValidationError('missingLinks');
       return {
         ...withId(section),
         private: section.private ?? true,

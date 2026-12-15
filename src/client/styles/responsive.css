@@ -54,6 +54,16 @@
     margin-left: 0;
   }
 }
+@media (min-width: 641px) and (max-width: 760px) {
+  .masthead__actions .btn,
+  #account-action {
+    padding-inline: 8px;
+  }
+  .masthead__row,
+  .masthead__account {
+    gap: 6px;
+  }
+}
 @media (max-width: 640px) {
   .page {
     padding: 19px 16px calc(115px + env(safe-area-inset-bottom));
@@ -87,6 +97,9 @@
   }
   .search__input {
     font-size: 16px;
+  }
+  .search__input::placeholder {
+    font-size: 13px;
   }
   .search__provider {
     gap: 6px;
@@ -306,6 +319,34 @@
   }
 }
 @media (max-width: 380px) {
+  .group__head,
+  .group__title {
+    gap: 4px;
+  }
+  .link-shared {
+    padding-inline: 5px;
+    margin-inline: 2px;
+  }
+  .masthead__row,
+  .masthead__account {
+    gap: 4px;
+  }
+  #account-action {
+    padding-inline: 7px;
+  }
+  .actionbar,
+  .has-selection .actionbar {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .actionbar .btn,
+  .editor__footer .btn {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .search__input::placeholder {
+    font-size: 12px;
+  }
   .search {
     --search-scope-width: 60px;
   }

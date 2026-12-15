@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { ref } from 'vue';
 import { validateEngine } from '../../shared/search.ts';
 import { allowMove } from '../board/move.ts';
@@ -12,7 +13,7 @@ import { closeDialog } from './dialog.ts';
 type Fields = Record<string, string>;
 async function saveItem(dialog: EditView, fields: Fields) {
   const name = fields.name.trim();
-  if (!name) throw new Error('请填写名称');
+  if (!name) throw new Error(ui.value.editor.requiredName);
   const target = state.data.sections.find((section) => section.id === fields.section);
   const { id, type } = dialog;
   const url =
@@ -21,7 +22,8 @@ async function saveItem(dialog: EditView, fields: Fields) {
       : type === 'link'
         ? normalizeUrl(fields.url)
         : '';
-  if (type === 'link' && (!target || (id && !allowMove([id], target)))) return;
+  if (type === 'link' && (!target || (id && !allowMove([id], target, fields.shared === 'on'))))
+    return;
   await closeDialog();
   commit(
     () => {
@@ -39,14 +41,21 @@ async function saveItem(dialog: EditView, fields: Fields) {
         case 'section': {
           const current = state.data.sections.find((section) => section.id === id);
           const values = { name, private: fields.private === 'on' };
-          if (current) Object.assign(current, values);
-          else state.data.sections.push({ ...values, id: uid(), links: [] });
+          if (current) {
+            Object.assign(current, values);
+            if (!values.private) for (const link of current.links) delete link.shared;
+          } else state.data.sections.push({ ...values, id: uid(), links: [] });
           break;
         }
         case 'link': {
           if (!target) return;
           const current = id && locate(id);
-          const values = { name, url, desc: fields.desc.trim() };
+          const values = {
+            name,
+            url,
+            desc: fields.desc.trim(),
+            shared: target.private && fields.shared === 'on' ? true : undefined,
+          };
           if (!current) target.links.unshift({ ...values, id: uid() });
           else {
             Object.assign(current.link, values);
@@ -59,7 +68,7 @@ async function saveItem(dialog: EditView, fields: Fields) {
         }
       }
     },
-    `已${id ? '更新' : '添加'}「${name}」`,
+    id ? ui.value.feedback.updated(name) : ui.value.feedback.added(name),
   );
 }
 
@@ -87,13 +96,14 @@ export function useEditorForm(dialog: Dialog) {
     const field = event.target;
     if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
     if (field.form?.querySelector(':invalid') !== field) return;
-    const label = field.closest('.field')?.querySelector('span')?.textContent || '内容';
+    const label =
+      field.closest('.field')?.querySelector('span')?.textContent || ui.value.editor.field;
     invalid(
       field.validity.valueMissing
-        ? `请填写${label}`
+        ? ui.value.editor.required(label)
         : field.validity.tooShort
-          ? '新密码至少需要 12 个字符'
-          : '请检查填写的内容',
+          ? ui.value.account.passwordShort
+          : ui.value.editor.checkValue,
       field,
     );
   }
@@ -117,7 +127,10 @@ export function useEditorForm(dialog: Dialog) {
         case 'password': {
           const { newPassword, repeat } = fields;
           if (newPassword !== repeat)
-            return invalid('两次输入的新密码不一致', form.querySelector('[name="repeat"]'));
+            return invalid(
+              ui.value.account.passwordMismatch,
+              form.querySelector('[name="repeat"]'),
+            );
           delete fields.repeat;
           await updateAccess(dialog.type, fields);
           break;

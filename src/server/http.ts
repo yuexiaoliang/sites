@@ -1,16 +1,20 @@
+import { ValidationError, errors, type ErrorCode } from '../shared/errors.ts';
+import { preferredLocale } from '../shared/locale.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ValidationError, isRecord } from '../shared/collection.ts';
+import { isRecord } from '../shared/collection.ts';
 
 class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
+  readonly code: ErrorCode;
+  constructor(status: number, code: ErrorCode) {
+    super(code);
+    this.code = code;
     this.status = status;
   }
 }
 
-export function reject(status: number, message: string): never {
-  throw new HttpError(status, message);
+export function reject(status: number, code: ErrorCode): never {
+  throw new HttpError(status, code);
 }
 
 export function send(res: ServerResponse, status: number, payload: unknown) {
@@ -23,22 +27,22 @@ export async function readJson(
   limit: number,
 ): Promise<Record<string, unknown>> {
   if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
-    reject(415, '请使用 JSON');
-  if (Number(req.headers['content-length']) > limit) reject(413, '请求体过大');
+    reject(415, 'jsonRequired');
+  if (Number(req.headers['content-length']) > limit) reject(413, 'requestTooLarge');
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) reject(413, '请求体过大');
+    if (size > limit) reject(413, 'requestTooLarge');
     chunks.push(chunk);
   }
   let body: unknown;
   try {
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
-    reject(400, 'JSON 解析失败');
+    reject(400, 'invalidJson');
   }
-  if (!isRecord(body)) reject(400, '请求格式无效');
+  if (!isRecord(body)) reject(400, 'invalidRequest');
   return body;
 }
 
@@ -47,10 +51,29 @@ export function handleError(res: ServerResponse, error: unknown) {
     res.destroy();
     return;
   }
-  if (error instanceof ValidationError) return send(res, 400, { error: error.message });
-  if (error instanceof HttpError) return send(res, error.status, { error: error.message });
-  console.error(error);
-  send(res, 500, { error: '服务暂时不可用' });
+  const status =
+    error instanceof HttpError ? error.status : error instanceof ValidationError ? 400 : 500;
+  const code =
+    error instanceof HttpError || error instanceof ValidationError
+      ? error.code
+      : 'serviceUnavailable';
+  if (status === 500) console.error(error);
+  const locale = requestLocale(res.req.headers['accept-language']);
+  res.setHeader('Content-Language', locale);
+  res.setHeader('Vary', 'Accept-Language');
+  send(res, status, { code, error: errors[locale][code] });
+}
+
+function requestLocale(header = '') {
+  const preferences = header
+    .split(',')
+    .map((entry) => {
+      const [tag, weight] = entry.trim().split(/\s*;\s*q\s*=\s*/i);
+      return { tag, weight: weight === undefined ? 1 : Number(weight) };
+    })
+    .filter((entry) => entry.weight > 0 && entry.weight <= 1)
+    .sort((a, b) => b.weight - a.weight);
+  return preferredLocale(preferences.map((entry) => entry.tag));
 }
 
 export function protectRequest(req: IncomingMessage, res: ServerResponse, origin?: URL) {
@@ -67,8 +90,8 @@ export function protectRequest(req: IncomingMessage, res: ServerResponse, origin
   const allowed = origin
     ? host === origin.host
     : [`127.0.0.1:${port}`, `localhost:${port}`].includes(host ?? '');
-  if (!allowed) reject(403, '访问地址不匹配');
+  if (!allowed) reject(403, 'invalidHost');
   const reading = ['GET', 'HEAD'].includes(req.method ?? '');
   if (!reading && req.headers.origin !== (origin?.origin ?? `http://${host}`))
-    reject(403, '请求来源不匹配');
+    reject(403, 'invalidOrigin');
 }

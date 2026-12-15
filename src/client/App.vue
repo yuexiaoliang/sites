@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ui } from './i18n.ts';
+import LanguagePicker from './components/LanguagePicker.vue';
 import { computed, watchEffect } from 'vue';
 import { state, total, visibleSections, collectionQuery } from './state.ts';
 import { undo } from './collection.ts';
@@ -38,20 +40,15 @@ watchEffect(() => {
             </svg>
           </span>
           <div class="masthead__text">
-            <h1 class="masthead__title">网址导航</h1>
+            <h1 class="masthead__title">{{ ui.site.title }}</h1>
 
             <p class="masthead__subtitle">
-              {{
-                state.admin
-                  ? '管理全部收藏'
-                  : state.needsSetup
-                    ? '私人收藏，随手归档。'
-                    : '浏览公开收藏'
-              }}
+              {{ state.admin ? ui.site.admin : state.needsSetup ? ui.site.setup : ui.site.guest }}
             </p>
           </div>
         </div>
         <div class="masthead__account">
+          <LanguagePicker />
           <div class="masthead__actions" :hidden="!state.admin">
             <button
               class="btn btn--ghost"
@@ -61,7 +58,7 @@ watchEffect(() => {
               :disabled="!state.history.length"
               @click="undo"
             >
-              撤销
+              {{ ui.common.undo }}
             </button>
             <button
               class="btn btn--ghost"
@@ -69,7 +66,7 @@ watchEffect(() => {
               data-action="select"
               @click="startSelection()"
             >
-              多选
+              {{ ui.common.select }}
             </button>
             <button
               class="btn btn--ghost"
@@ -77,7 +74,7 @@ watchEffect(() => {
               data-action="add-section"
               @click="openDialog({ type: 'section' })"
             >
-              + 板块
+              {{ ui.board.addSection }}
             </button>
             <button
               class="btn btn--primary"
@@ -85,7 +82,7 @@ watchEffect(() => {
               data-action="add-link"
               @click="addLink()"
             >
-              + 添加链接
+              {{ ui.board.addLink }}
             </button>
           </div>
           <button
@@ -96,7 +93,13 @@ watchEffect(() => {
             :hidden="!state.ready || welcome"
             @click="accountAction(account)"
           >
-            {{ state.admin ? '退出登录' : state.needsSetup ? '设置密码' : '编辑' }}
+            {{
+              state.admin
+                ? ui.account.signOut
+                : state.needsSetup
+                  ? ui.account.setup
+                  : ui.common.edit
+            }}
           </button>
         </div>
       </div>
@@ -105,13 +108,9 @@ watchEffect(() => {
     <BookmarkBoard :welcome="welcome" />
     <section id="welcome" class="welcome" :hidden="!welcome">
       <span class="welcome__icon" aria-hidden="true"><AppIcon name="lock" /></span>
-      <h2>{{ state.needsSetup ? '设置管理员密码' : '暂无公开收藏' }}</h2>
+      <h2>{{ state.needsSetup ? ui.account.adminSetup : ui.site.welcome }}</h2>
       <p>
-        {{
-          state.needsSetup
-            ? '已有收藏默认私密。设置密码后，你可以选择公开哪些板块。'
-            : '管理员登录后可以查看和整理全部收藏。'
-        }}
+        {{ state.needsSetup ? ui.site.firstRun : ui.site.welcomeHint }}
       </p>
       <button
         type="button"
@@ -119,13 +118,13 @@ watchEffect(() => {
         :data-action="account"
         @click="accountAction(account)"
       >
-        {{ state.needsSetup ? '设置密码' : '管理员登录' }}
+        {{ state.needsSetup ? ui.account.setup : ui.account.adminSignIn }}
       </button>
     </section>
     <footer class="colophon" :hidden="welcome">
       <p>
-        <span id="count">{{ count }}</span> 个链接
-        <span id="save-state" :data-phase="feedback.phase">{{ feedback.status }}</span>
+        <span id="count">{{ count }}</span> {{ ui.common.linkUnit(total()) }}
+        <span id="save-state" :data-phase="feedback.phase">{{ ui.status[feedback.status] }}</span>
         <button
           type="button"
           class="btn btn--text"
@@ -133,7 +132,7 @@ watchEffect(() => {
           :hidden="!state.admin"
           @click="accountAction('password')"
         >
-          修改密码
+          {{ ui.account.password }}
         </button>
       </p>
     </footer>
@@ -152,13 +151,13 @@ watchEffect(() => {
       :hidden="!state.history.length"
       @click="undo"
     >
-      撤销
+      {{ ui.common.undo }}
     </button>
     <button
       class="icon-btn"
       type="button"
       data-action="dismiss-toast"
-      aria-label="关闭提示"
+      :aria-label="ui.common.dismiss"
       @click="hideToast"
     >
       ×

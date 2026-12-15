@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
-import { send } from './http.ts';
+import { reject } from './http.ts';
 
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8',
@@ -42,7 +42,7 @@ export async function serveAsset(res: ServerResponse, route: string) {
   });
   const assets = await manifest;
   const asset = assets.get(route === '/' ? '/index.html' : route);
-  if (!asset) return send(res, 404, { error: '未找到资源' });
+  if (!asset) reject(404, 'notFound');
   const content = await readFile(asset.url);
   res.writeHead(200, { 'Content-Type': asset.type, 'Content-Length': content.length });
   res.end(content);

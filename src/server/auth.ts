@@ -55,9 +55,9 @@ export function makeAuth(store: Store, directory: string, secure: boolean) {
       return;
     }
     const previous = store.passwordHash();
-    if (action === 'password' && !current) reject(401, '请先登录');
-    if (action === 'setup' && previous) reject(409, '已设置管理员密码，请刷新后登录');
-    if (action !== 'setup' && !previous) reject(409, '请先设置管理员密码');
+    if (action === 'password' && !current) reject(401, 'loginRequired');
+    if (action === 'setup' && previous) reject(409, 'alreadySet');
+    if (action !== 'setup' && !previous) reject(409, 'setupRequired');
     const changing = action !== 'login';
     if (
       changing &&
@@ -65,13 +65,13 @@ export function makeAuth(store: Store, directory: string, secure: boolean) {
         body.newPassword.trim().length < 12 ||
         body.newPassword.length > 256)
     ) {
-      reject(400, '新密码需要 12 至 256 个字符');
+      reject(400, 'passwordLength');
     }
     failures = failures.filter((time) => Date.now() - time < RETRY_WINDOW);
     if (checking || failures.length >= MAX_FAILURES) {
       const wait = checking ? 1 : Math.ceil((failures[0] + RETRY_WINDOW - Date.now()) / 1000);
       res.setHeader('Retry-After', String(wait));
-      reject(429, checking ? '正在验证，请稍后再试' : '尝试次数过多，请稍后再试');
+      reject(429, checking ? 'checking' : 'rateLimit');
     }
 
     checking = true;
@@ -82,15 +82,14 @@ export function makeAuth(store: Store, directory: string, secure: boolean) {
         : await verifyPassword(body.password, previous);
       if (!valid) {
         failures.push(Date.now());
-        reject(401, setup ? '设置码不正确' : '密码不正确');
+        reject(401, setup ? 'incorrectCode' : 'incorrectPassword');
       }
       const next =
         changing && typeof body.newPassword === 'string'
           ? await hashPassword(body.newPassword)
           : null;
-      if (action === 'password' && !session(req)) reject(401, '请重新登录');
-      if (next !== null && !store.setPassword(previous, next))
-        reject(409, '密码已更新，请重新登录');
+      if (action === 'password' && !session(req)) reject(401, 'sessionExpired');
+      if (next !== null && !store.setPassword(previous, next)) reject(409, 'passwordChanged');
       if (setup) fs.rmSync(codeFile, { force: true });
       failures = [];
       if (current) store.logout(current.key);

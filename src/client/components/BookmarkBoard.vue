@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { computed } from 'vue';
 import { visibleSections, collectionQuery, total, state } from '../state.ts';
 import { openDialog, addLink } from '../editor/dialog.ts';
+import { sharedCount } from '../board/visibility.ts';
 import { filterSection } from '../board/layout.ts';
 import { feedback } from '../ui/feedback.ts';
 import { retry } from '../actions.ts';
@@ -9,8 +11,11 @@ import LinkCard from './LinkCard.vue';
 import AppIcon from './AppIcon.vue';
 
 defineProps<{ welcome: boolean }>();
+const sharedCounts = computed(
+  () => new Map(state.data.sections.map((section) => [section.id, sharedCount(section)])),
+);
 const tabs = computed(() => [
-  { id: 'all', name: '全部', private: false, count: total() },
+  { id: 'all', name: ui.value.board.all, private: false, count: total() },
   ...state.data.sections.map(({ id, name, links, private: isPrivate }) => ({
     id,
     name,
@@ -20,7 +25,7 @@ const tabs = computed(() => [
 ]);
 </script>
 <template>
-  <nav class="tabs" id="tabs" aria-label="板块筛选" :hidden="welcome">
+  <nav class="tabs" id="tabs" :aria-label="ui.board.filter" :hidden="welcome">
     <button
       v-for="tab in tabs"
       :key="tab.id"
@@ -33,17 +38,19 @@ const tabs = computed(() => [
       :aria-current="state.active === tab.id ? 'true' : undefined"
       @click="filterSection(tab.id)"
     >
-      <AppIcon v-if="state.admin && tab.private" name="lock" />{{ tab.name
-      }}<small>{{ tab.count }}</small>
+      <AppIcon
+        v-if="state.admin && tab.private"
+        :name="sharedCounts.get(tab.id) ? 'globe' : 'lock'"
+      />{{ tab.name }}<small>{{ tab.count }}</small>
     </button>
   </nav>
   <div class="notice notice--error" id="status" role="alert" :hidden="!feedback.error">
     <span id="status-message">{{ feedback.error }}</span>
     <button class="btn btn--ghost" type="button" data-action="retry" @click="retry">
-      {{ state.conflict ? '重新加载' : '重试' }}
+      {{ state.conflict ? ui.common.reload : ui.common.retry }}
     </button>
   </div>
-  <main class="board" id="main" tabindex="-1" aria-label="收藏链接">
+  <main class="board" id="main" tabindex="-1" :aria-label="ui.board.main">
     <section
       class="group"
       v-for="section in visibleSections"
@@ -58,16 +65,21 @@ const tabs = computed(() => [
             type="button"
             class="section-handle"
             :data-section-grip="section.id"
-            :aria-label="'拖动板块 ' + section.name"
-            title="拖动板块排序，方向键上下调整"
+            :aria-label="ui.board.dragSection(section.name)"
+            :title="ui.board.sectionGrip"
             :disabled="state.data.sections.length < 2"
           >
             <AppIcon name="grip" />
           </button>
           <span>{{ section.name }}</span><small>{{ section.links.length }}</small>
           <template v-if="state.admin">
-            <span v-if="section.private" class="private-badge"><AppIcon name="lock" />私密</span>
-            <span v-else class="public-badge">公开</span>
+            <span v-if="section.private && sharedCounts.get(section.id)" class="public-badge">{{
+              ui.board.sharedCount(sharedCounts.get(section.id)!)
+            }}</span>
+            <span v-else-if="section.private" class="private-badge"
+              ><AppIcon name="lock" />{{ ui.common.private }}</span
+            >
+            <span v-else class="public-badge">{{ ui.common.public }}</span>
           </template>
         </h2>
         <div v-if="state.admin" class="group__tools">
@@ -76,7 +88,7 @@ const tabs = computed(() => [
             class="btn icon-btn"
             data-action="add-link"
             :data-section="section.id"
-            :aria-label="'在 ' + section.name + ' 添加链接'"
+            :aria-label="ui.board.addTo(section.name)"
             @click="addLink(section.id)"
           >
             <AppIcon name="plus" />
@@ -86,7 +98,7 @@ const tabs = computed(() => [
             class="btn icon-btn"
             data-action="edit-section"
             :data-section="section.id"
-            :aria-label="'编辑板块 ' + section.name"
+            :aria-label="ui.board.edit(section.name)"
             @click="openDialog({ type: 'section', id: section.id })"
           >
             ···
@@ -108,16 +120,12 @@ const tabs = computed(() => [
           :data-section="section.id"
           @click="addLink(section.id)"
         >
-          + 添加或拖入链接
+          {{ ui.board.drop }}
         </button>
       </div>
     </section>
   </main>
   <p class="empty" id="empty" :hidden="!state.ready || welcome || visibleSections.length > 0">
-    {{
-      collectionQuery()
-        ? '没有找到匹配的收藏，试试其他关键词。'
-        : '还没有收藏，添加一个链接开始吧。'
-    }}
+    {{ collectionQuery() ? ui.board.noMatch : ui.board.empty }}
   </p>
 </template>

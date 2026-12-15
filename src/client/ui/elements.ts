@@ -3,7 +3,7 @@ import { validateUrl } from '../../shared/collection.ts';
 // Select fixed elements after the app has mounted. Optional nodes use querySelector directly.
 export function $<T extends HTMLElement = HTMLElement>(selector: string) {
   const element = document.querySelector<T>(selector);
-  if (!element) throw new Error('找不到界面元素 ' + selector);
+  if (!element) throw new Error('Missing UI element ' + selector);
   return element;
 }
 export const mobile = () => matchMedia('(max-width: 640px)').matches;

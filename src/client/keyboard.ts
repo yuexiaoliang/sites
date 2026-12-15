@@ -1,3 +1,4 @@
+import { ui } from './i18n.ts';
 import { pointer } from './drag/state.ts';
 import { nextTick } from 'vue';
 import { moveLinks } from './board/move.ts';
@@ -70,7 +71,7 @@ function bindKeyboard() {
               state.data.sections[index],
             ];
           },
-          `已调整「${name}」的板块顺序`,
+          ui.value.board.sectionMoved(name),
           true,
           id,
         );

@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { commit } from '../collection.ts';
 import { engines, state, locate, type EditView } from '../state.ts';
 import { closeDialog } from './dialog.ts';
@@ -10,7 +11,7 @@ export async function deleteItem({ id, type }: EditView | { type: 'actions'; id:
     await closeDialog();
     commit(() => {
       state.data.searchEngines = engines().filter((entry) => entry.id !== id);
-    }, `已删除搜索引擎「${engine.name}」`);
+    }, ui.value.engines.deleted(engine.name));
     return;
   }
   const section = state.data.sections.find((item) => item.id === id);
@@ -26,5 +27,5 @@ export async function deleteItem({ id, type }: EditView | { type: 'actions'; id:
       found.section.links = found.section.links.filter((link) => link.id !== id);
     }
     for (const selected of state.selected) if (!locate(selected)) state.selected.delete(selected);
-  }, `已删除「${name}」`);
+  }, ui.value.feedback.deleted(name));
 }

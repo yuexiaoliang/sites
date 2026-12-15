@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { computed, ref } from 'vue';
 import { type Dialog, state, engines } from '../state.ts';
 import { closeDialog } from './dialog.ts';
@@ -24,13 +25,13 @@ const size = computed(() => {
 const submitLabel = computed(() => {
   switch (props.view.type) {
     case 'login':
-      return '登录';
+      return ui.value.account.signIn;
     case 'setup':
-      return '设置并登录';
+      return ui.value.account.setupAndLogin;
     case 'password':
-      return '更新密码';
+      return ui.value.account.updatePassword;
     default:
-      return '保存';
+      return ui.value.common.save;
   }
 });
 function remove() {
@@ -48,7 +49,7 @@ function remove() {
     class="editor__scrim"
     type="button"
     data-action="close"
-    aria-label="关闭操作面板"
+    :aria-label="ui.editor.close"
     @click="closeDialog"
   ></button>
   <aside
@@ -68,7 +69,7 @@ function remove() {
         class="icon-btn"
         type="button"
         data-action="close"
-        aria-label="关闭"
+        :aria-label="ui.common.close"
         @click="closeDialog"
       >
         ×
@@ -107,11 +108,11 @@ function remove() {
           :disabled="view.type === 'engine' && engines().length < 2"
           @click="remove"
         >
-          {{ confirmDelete ? '确认删除 ' + size + ' 个链接' : '删除' }}
+          {{ confirmDelete ? ui.editor.confirmDelete(size) : ui.common.remove }}
         </button>
         <span></span>
         <button class="btn btn--ghost" type="button" data-action="close" @click="closeDialog">
-          取消
+          {{ ui.common.cancel }}
         </button>
         <button class="btn btn--primary" type="submit" id="editor-save" :disabled="submitting">
           {{ submitLabel }}

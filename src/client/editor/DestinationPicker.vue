@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { computed, ref } from 'vue';
 import { state, locate } from '../state.ts';
 import { moveToSection } from '../board/move.ts';
@@ -17,13 +18,13 @@ const current = computed(() => {
 </script>
 <template>
   <label class="field"
-    ><span>搜索目标板块</span
+    ><span>{{ ui.editor.findSection }}</span
     ><input
       v-model="query"
       name="destination-query"
       type="search"
       autocomplete="off"
-      placeholder="输入板块名称…"
+      :placeholder="ui.editor.sectionQuery"
   /></label>
   <div class="destinations" id="destinations">
     <button
@@ -39,11 +40,12 @@ const current = computed(() => {
       <AppIcon name="folder" /><span
         >{{ section.name
         }}<small
-          >{{ section.links.length }} 个链接 · {{ section.private ? '私密' : '公开' }}</small
+          >{{ ui.common.linkCount(section.links.length) }} ·
+          {{ section.private ? ui.common.private : ui.common.public }}</small
         ></span
       >
-      <em>{{ current === section.id ? '当前板块' : '移到这里' }}</em>
+      <em>{{ current === section.id ? ui.editor.current : ui.editor.moveHere }}</em>
     </button>
-    <p v-if="!choices.length" class="empty">没有匹配的板块。</p>
+    <p v-if="!choices.length" class="empty">{{ ui.editor.noSection }}</p>
   </div>
 </template>

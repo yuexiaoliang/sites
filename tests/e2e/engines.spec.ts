@@ -12,6 +12,18 @@ async function addEngine(page: Page, name: string, url: string) {
   await page.getByRole('textbox', { name: '搜索网址', exact: true }).fill(url);
 }
 
+test('a saved preference for a removed engine falls back to Google without changing the collection', async ({
+  page,
+  collectionApi,
+}) => {
+  await page.evaluate(() => localStorage.setItem('nav-engine', 'removed-engine'));
+  await page.reload();
+  await expect(page.locator('#save-state')).toHaveText('已同步');
+  await expect(page.locator('#search-engine')).toHaveValue('google');
+  await expect(page.locator('#search-provider-name')).toHaveText('Google');
+  expect(collectionApi.writes).toHaveLength(0);
+});
+
 test('custom engines preview, save, reload, edit, and encode search words', async ({
   collectionApi,
   page,
@@ -79,7 +91,11 @@ test('custom engine validation and cancel keep invalid templates out of saved da
   await expect(page.locator('#editor-error')).toContainText('http 或 https');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.locator('#search-engine option')).toHaveCount(5);
+  await expect(page.locator('#search-engine option')).toHaveText([
+    'Google',
+    'Bing',
+    '管理搜索引擎…',
+  ]);
   expect(collectionApi.writes).toHaveLength(0);
 });
 

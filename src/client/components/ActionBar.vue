@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { state } from '../state.ts';
 import { openDialog, addLink } from '../editor/dialog.ts';
 import { startSelection, selectVisible, clearSelection } from '../board/selection.ts';
@@ -9,19 +10,19 @@ import AppIcon from './AppIcon.vue';
   <nav
     class="actionbar"
     id="actionbar"
-    aria-label="收藏操作"
+    :aria-label="ui.board.actions"
     :hidden="!state.admin"
     :data-mode="state.selecting ? 'selection' : 'normal'"
   >
     <template v-if="state.admin && state.selecting">
-      <strong>已选 {{ state.selected.size }} 项</strong>
+      <strong>{{ ui.board.selected(state.selected.size) }}</strong>
       <button
         type="button"
         class="btn btn--text"
         data-action="select-visible"
         @click="selectVisible"
       >
-        全选
+        {{ ui.common.selectAll }}
       </button>
       <button
         type="button"
@@ -30,7 +31,7 @@ import AppIcon from './AppIcon.vue';
         :disabled="!state.selected.size"
         @click="openDialog({ type: 'move', ids: [...state.selected] })"
       >
-        <AppIcon name="arrow" /> 移动到
+        <AppIcon name="arrow" /> {{ ui.common.moveTo }}
       </button>
       <button
         type="button"
@@ -38,7 +39,7 @@ import AppIcon from './AppIcon.vue';
         data-action="end-selection"
         @click="clearSelection"
       >
-        取消
+        {{ ui.common.cancel }}
       </button>
     </template>
     <template v-else-if="state.admin">
@@ -46,20 +47,22 @@ import AppIcon from './AppIcon.vue';
         type="button"
         class="btn btn--primary"
         data-action="add-link"
-        aria-label="添加链接"
+        :aria-label="ui.editor.addLink"
         @click="addLink()"
       >
-        <AppIcon name="plus" /> 添加
+        <AppIcon name="plus" /> {{ ui.common.add }}
       </button>
-      <button type="button" class="btn" data-action="select" @click="startSelection()">多选</button>
+      <button type="button" class="btn" data-action="select" @click="startSelection()">
+        {{ ui.common.select }}
+      </button>
       <button
         type="button"
         class="btn"
         data-action="add-section"
-        aria-label="新建板块"
+        :aria-label="ui.board.newSection"
         @click="openDialog({ type: 'section' })"
       >
-        板块
+        {{ ui.common.section }}
       </button>
       <button
         type="button"
@@ -68,7 +71,7 @@ import AppIcon from './AppIcon.vue';
         :disabled="!state.history.length"
         @click="undo"
       >
-        <AppIcon name="undo" /> 撤销
+        <AppIcon name="undo" /> {{ ui.common.undo }}
       </button>
     </template>
   </nav>

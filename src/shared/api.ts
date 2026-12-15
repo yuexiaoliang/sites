@@ -1,4 +1,5 @@
-import { isRecord, validateCollection, ValidationError, type Collection } from './collection.ts';
+import { ValidationError } from './errors.ts';
+import { isRecord, validateCollection, type Collection } from './collection.ts';
 import { normalizeEngines } from './search.ts';
 
 export type SessionAction = 'setup' | 'login' | 'logout' | 'password';
@@ -10,14 +11,14 @@ export interface BoardResponse extends Collection {
 
 export function parseBoard(value: unknown): BoardResponse {
   if (!isRecord(value) || typeof value.admin !== 'boolean')
-    throw new ValidationError('收藏响应格式无效');
+    throw new ValidationError('invalidResponse');
   const data = {
     sections: value.sections,
     searchEngines: value.searchEngines ?? normalizeEngines(),
   };
   validateCollection(data);
   if (!value.admin && data.sections.some((section) => section.private))
-    throw new ValidationError('访客数据包含私密板块');
+    throw new ValidationError('privateResponse');
   return {
     ...data,
     admin: value.admin,

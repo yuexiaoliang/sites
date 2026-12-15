@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { pointer, type SectionDrag } from '../drag/state.ts';
 import { closeLinkHints } from '../board/hints.ts';
 import { commit } from '../collection.ts';
@@ -80,7 +81,7 @@ function showSectionSorter(drag: SectionDrag) {
   drag.shield.setAttribute('aria-hidden', 'true');
   drag.popup.className = 'section-sorter';
   drag.popup.setAttribute('role', 'list');
-  drag.popup.setAttribute('aria-label', '板块拖拽排序');
+  drag.popup.setAttribute('aria-label', ui.value.board.sortSections);
   drag.popup.tabIndex = -1;
   Object.assign(drag.popup.style, {
     left: `${left}px`,
@@ -149,7 +150,7 @@ function showSectionSorter(drag: SectionDrag) {
     ],
     150,
   );
-  speak(`正在拖动板块「${section.name}」，松手完成排序，Escape 取消`);
+  speak(ui.value.board.dragging(section.name));
   drag.frame = requestAnimationFrame(sectionSortTick);
 }
 
@@ -257,14 +258,14 @@ async function endSectionDrag(accept: boolean) {
       () => {
         state.data.sections = drag.order.map((id) => sectionMap.get(id)!);
       },
-      `已调整「${section.name}」的板块顺序`,
+      ui.value.board.sectionMoved(section.name),
       true,
       drag.id,
     );
   } else if (!accept) {
     window.scrollTo({ top: drag.scrollY, behavior: 'instant' });
     drag.handle?.focus({ preventScroll: true });
-    speak('已取消板块排序');
+    speak(ui.value.board.sortCanceled);
   } else drag.handle?.focus({ preventScroll: true });
 }
 

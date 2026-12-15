@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { currentEngine, engines } from '../state.ts';
 import { setSearchTarget } from '../search/events.ts';
 import { openDialog, closeDialog } from './dialog.ts';
@@ -19,7 +20,7 @@ function useEngine(id: string) {
         type="button"
         data-action="use-engine"
         :data-engine="entry.id"
-        :aria-label="'使用 ' + entry.name"
+        :aria-label="ui.engines.use(entry.name)"
         @click="useEngine(entry.id)"
       >
         <span class="engine-mark" aria-hidden="true">{{
@@ -28,14 +29,14 @@ function useEngine(id: string) {
         <span class="engine-row__name"
           >{{ entry.name }}<small>{{ host(entry.url) }}</small></span
         >
-        <em v-if="entry.id === currentEngine().id">当前使用</em>
+        <em v-if="entry.id === currentEngine().id">{{ ui.engines.current }}</em>
       </button>
       <button
         class="btn icon-btn"
         type="button"
         data-action="edit-engine"
         :data-engine="entry.id"
-        :aria-label="'编辑搜索引擎 ' + entry.name"
+        :aria-label="ui.engines.editNamed(entry.name)"
         @click="openDialog({ type: 'engine', id: entry.id })"
       >
         <AppIcon name="edit" />
@@ -48,6 +49,6 @@ function useEngine(id: string) {
     data-action="add-engine"
     @click="openDialog({ type: 'engine' })"
   >
-    <AppIcon name="plus" /> 添加搜索引擎
+    <AppIcon name="plus" /> {{ ui.engines.add }}
   </button>
 </template>

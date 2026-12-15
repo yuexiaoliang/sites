@@ -1,9 +1,8 @@
+import { ValidationError } from './errors.ts';
 import type { SearchEngine } from './collection.ts';
 export const defaults: SearchEngine[] = [
   { id: 'google', name: 'Google', url: 'https://www.google.com/search?q={query}' },
   { id: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q={query}' },
-  { id: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd={query}' },
-  { id: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q={query}' },
 ];
 
 export function parseInput(value: string, filtering?: boolean) {
@@ -15,9 +14,9 @@ export function parseInput(value: string, filtering?: boolean) {
 export function validateEngine(engine: Pick<SearchEngine, 'name' | 'url'>) {
   const name = String(engine?.name || '').trim(),
     url = String(engine?.url || '').trim();
-  if (!name) throw new Error('请填写搜索引擎名称');
-  if (name.length > 80) throw new Error('名称最多 80 个字');
-  if (!url.includes('{query}')) throw new Error('请用 {query} 标记网址中的搜索词');
+  if (!name) throw new ValidationError('engineNameRequired');
+  if (name.length > 80) throw new ValidationError('engineNameLength');
+  if (!url.includes('{query}')) throw new ValidationError('missingQuery');
   try {
     const parsed = new URL(url.replaceAll('{query}', 'example'));
     if (
@@ -30,7 +29,7 @@ export function validateEngine(engine: Pick<SearchEngine, 'name' | 'url'>) {
     )
       throw new Error();
   } catch {
-    throw new Error('请填写完整的 http 或 https 搜索网址');
+    throw new ValidationError('invalidSearchUrl');
   }
   return { name, url };
 }

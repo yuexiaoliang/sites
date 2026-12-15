@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { computed, watch, useTemplateRef } from 'vue';
 import type { Link } from '../../shared/collection.ts';
 import { state } from '../state.ts';
@@ -50,7 +51,7 @@ function select(event: MouseEvent) {
       <input
         type="checkbox"
         :data-select="link.id"
-        :aria-label="'选择 ' + link.name"
+        :aria-label="ui.board.selectLink(link.name)"
         :checked="selected"
         @change="toggleSelection(link.id)"
       />
@@ -61,15 +62,15 @@ function select(event: MouseEvent) {
       type="button"
       class="drag-handle"
       :data-grip="link.id"
-      :aria-label="'拖动 ' + link.name"
-      title="方向键排序，Shift + 左右键换板块，Enter 选择目标板块"
+      :aria-label="ui.board.dragLink(link.name)"
+      :title="ui.board.linkGrip"
     >
       <AppIcon name="grip" />
     </button>
     <component
       :is="state.selecting ? 'button' : 'a'"
       class="card-link"
-      :aria-label="(state.selecting ? '选择 ' : '访问 ') + link.name"
+      :aria-label="state.selecting ? ui.board.selectLink(link.name) : ui.board.visit(link.name)"
       v-bind="
         state.selecting
           ? {
@@ -91,13 +92,16 @@ function select(event: MouseEvent) {
       >
     </component>
     <span v-if="!state.selecting" class="link-hint" aria-hidden="true"></span>
+    <span v-if="state.admin && link.shared" class="link-shared" :title="ui.editor.shareHint">
+      <AppIcon name="globe" />{{ ui.common.public }}
+    </span>
     <button
       v-if="state.admin && !state.selecting"
       type="button"
       class="btn card-menu"
       :data-id="link.id"
       data-action="link-actions"
-      :aria-label="'更多操作 ' + link.name"
+      :aria-label="ui.board.more(link.name)"
       @click="openDialog({ type: 'actions', id: link.id })"
     >
       ···

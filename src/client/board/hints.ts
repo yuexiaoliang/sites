@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { pointer } from '../drag/state.ts';
 import { hideSearchHelp } from '../search/help.ts';
 import { state } from '../state.ts';
@@ -110,7 +111,7 @@ function openLinkHints() {
     ...board.querySelectorAll<HTMLElement>('a.card-link:not([href="#"]) + .link-hint'),
   ];
   if (!candidates.length) {
-    speak('当前没有可跳转的链接');
+    speak(ui.value.search.noLinks);
     return;
   }
   const selection: Selection | null =
@@ -122,7 +123,7 @@ function openLinkHints() {
   refreshLinkHints();
   // Take letter input outside the text field, including when a Chinese IME is enabled.
   board.focus({ preventScroll: true });
-  speak('按链接上的字母打开，按 Esc 取消');
+  speak(ui.value.search.typeHint);
 }
 
 function bindLinkHints() {

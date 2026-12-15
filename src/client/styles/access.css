@@ -93,3 +93,26 @@
 .privacy-option:has(:checked) strong {
   color: var(--accent-hover);
 }
+
+.link-shared {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-inline: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: 11px;
+  font-weight: 500;
+}
+.link-shared svg {
+  width: 13px;
+  height: 13px;
+}
+.public-link-note {
+  font-size: 12px;
+  color: var(--text-2);
+  margin: -10px 0 0;
+}

@@ -1,11 +1,15 @@
+import { locale } from './i18n.ts';
+import { isErrorCode, type ErrorCode } from '../shared/errors.ts';
 import type { Collection } from '../shared/collection.ts';
 import { parseBoard, type SessionAction } from '../shared/api.ts';
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code?: ErrorCode;
+  constructor(status: number, code?: ErrorCode, message = '') {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 interface RequestOptions {
@@ -18,13 +22,20 @@ async function request(path: string, { method = 'GET', data, headers = {} }: Req
   const response = await fetch('/api/' + path, {
     method,
     cache: 'no-store',
-    headers: data ? { 'Content-Type': 'application/json', ...headers } : headers,
+    headers: {
+      'Accept-Language': locale.value,
+      ...(data ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
     body: data ? JSON.stringify(data) : undefined,
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
-    const message = problem.error || `请求失败 (${response.status})`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(
+      response.status,
+      isErrorCode(problem?.code) ? problem.code : undefined,
+      typeof problem?.error === 'string' ? problem.error : '',
+    );
   }
   return response;
 }
@@ -39,7 +50,7 @@ async function fetchCollection() {
 }
 
 async function writeCollection(data: Collection, version: string | null) {
-  if (!version) throw new ApiError('缺少版本号，请重新加载', 428);
+  if (!version) throw new ApiError(428, 'missingVersion');
   const response = await request('data', { method: 'PUT', data, headers: { 'If-Match': version } });
   return response.headers.get('ETag');
 }

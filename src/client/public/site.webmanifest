@@ -1,7 +1,7 @@
 {
-  "name": "网址导航",
-  "short_name": "网址导航",
-  "description": "网址导航与收藏",
+  "name": "Sites",
+  "short_name": "Sites",
+  "description": "Bookmarks and web search",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -14,5 +14,6 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "lang": "en"
 }

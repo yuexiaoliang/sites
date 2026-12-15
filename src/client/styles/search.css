@@ -51,7 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
+  max-width: 100%;
 }
 .search-help kbd {
   padding: 1px 5px;
@@ -148,13 +148,6 @@
 }
 .search__provider-icon[data-engine='bing'] {
   color: #148277;
-}
-.search__provider-icon[data-engine='baidu'] {
-  color: #3157cf;
-  font-size: 12px;
-}
-.search__provider-icon[data-engine='duckduckgo'] {
-  color: #de5832;
 }
 .search__provider-icon svg {
   width: 14px;

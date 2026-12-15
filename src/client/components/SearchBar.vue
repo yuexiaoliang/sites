@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { ui } from '../i18n.ts';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { state, currentEngine, searchInput, visibleSections } from '../state.ts';
 import { setSearchQuery, setSearchTarget, searchKeydown, submitSearch } from '../search/events.ts';
 import { bindSearchHelp } from '../search/help.ts';
 import { bindEngineGestures } from '../search/swipe.ts';
 
 const engine = computed(currentEngine);
-const labels: Record<string, string> = { google: 'G', bing: 'b', baidu: '百', duckduckgo: 'D' };
+const narrowScreen = matchMedia('(max-width: 640px)');
+const compact = ref(narrowScreen.matches);
+function updateWidth() {
+  compact.value = narrowScreen.matches;
+}
+const labels: Record<string, string> = { google: 'G', bing: 'b' };
 const mark = computed(
   () => labels[engine.value.id] ?? Array.from(engine.value.name)[0].toUpperCase(),
 );
@@ -30,9 +36,11 @@ function clear() {
   document.querySelector<HTMLInputElement>('#search')?.focus({ preventScroll: true });
 }
 onMounted(() => {
+  narrowScreen.addEventListener('change', updateWidth);
   bindSearchHelp();
   bindEngineGestures();
 });
+onUnmounted(() => narrowScreen.removeEventListener('change', updateWidth));
 </script>
 <template>
   <div class="search" id="search-area">
@@ -41,7 +49,7 @@ onMounted(() => {
       id="search-form"
       role="search"
       @submit.prevent="submitSearch"
-      :aria-label="state.filtering ? '筛选收藏' : '网页搜索'"
+      :aria-label="state.filtering ? ui.search.filter : ui.search.web"
     >
       <div class="search__scope" id="search-scope" :class="{ 'is-filtering': state.filtering }">
         <div class="search__provider" id="search-provider" :inert="state.filtering">
@@ -68,7 +76,7 @@ onMounted(() => {
           <select
             id="search-engine"
             class="search__engine"
-            aria-label="搜索引擎"
+            :aria-label="ui.search.engine"
             :value="engine.id"
             :disabled="state.filtering"
             @change="changeEngine"
@@ -76,14 +84,14 @@ onMounted(() => {
             <option v-for="entry in state.data.searchEngines" :key="entry.id" :value="entry.id">
               {{ entry.name }}
             </option>
-            <option v-if="state.admin" value="__manage__">管理搜索引擎…</option>
+            <option v-if="state.admin" value="__manage__">{{ ui.search.manage }}</option>
           </select>
         </div>
         <span class="search__filter-mark" id="search-filter-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M4 5h16l-6 7v6l-4 2v-8z" stroke-linejoin="round" />
           </svg>
-          <span class="search__filter-name">筛选收藏</span>
+          <span class="search__filter-name">{{ ui.search.filterBadge }}</span>
         </span>
       </div>
       <input
@@ -93,13 +101,13 @@ onMounted(() => {
         @keydown="searchKeydown"
         @compositionstart="state.searchComposing = true"
         @compositionend="state.searchComposing = false"
-        :aria-label="state.filtering ? '筛选收藏' : '搜索网页'"
+        :aria-label="state.filtering ? ui.search.filter : ui.search.search"
         aria-describedby="search-shortcuts"
         aria-keyshortcuts="ArrowUp ArrowDown"
         class="search__input"
         type="search"
         :enterkeyhint="state.filtering ? 'go' : 'search'"
-        placeholder="搜索网页，/ 筛选收藏"
+        :placeholder="compact ? ui.search.shortPlaceholder : ui.search.placeholder"
         autocomplete="off"
         spellcheck="false"
         autocapitalize="off"
@@ -112,7 +120,7 @@ onMounted(() => {
         @click="clear"
         id="search-clear"
         data-action="clear-search"
-        aria-label="清空输入"
+        :aria-label="ui.search.clear"
         :disabled="!state.query"
       >
         <svg
@@ -129,8 +137,8 @@ onMounted(() => {
         type="submit"
         class="search__submit"
         id="search-submit"
-        :aria-label="state.filtering ? '打开首个匹配链接' : '搜索网页'"
-        :title="state.filtering ? '打开首个匹配链接' : '使用 ' + engine.name + ' 搜索'"
+        :aria-label="state.filtering ? ui.search.openFirst : ui.search.search"
+        :title="state.filtering ? ui.search.openFirst : ui.search.searchWith(engine.name)"
         :disabled="!canSubmit"
       >
         <svg
@@ -148,15 +156,17 @@ onMounted(() => {
       <div class="search-help__items">
         <span
           ><kbd>Enter</kbd>
-          <span id="search-help-submit">{{ state.filtering ? '打开结果' : '搜索网页' }}</span></span
+          <span id="search-help-submit">{{
+            state.filtering ? ui.search.openResult : ui.search.search
+          }}</span></span
         >
-        <span><kbd>/</kbd> 筛选收藏</span>
-        <span class="search-help__keyboard"><kbd>↑ ↓</kbd> 切换筛选与搜索引擎</span>
-        <span class="search-help__keyboard"><kbd>Ctrl</kbd> 连按两次，按字母打开链接</span>
-        <span class="search-help__touch"><kbd>↔</kbd> 轻扫切引擎</span>
+        <span><kbd>/</kbd> {{ ui.search.filter }}</span>
+        <span class="search-help__keyboard"><kbd>↑ ↓</kbd> {{ ui.search.switchMode }}</span>
+        <span class="search-help__keyboard"><kbd>Ctrl</kbd> {{ ui.search.hints }}</span>
+        <span class="search-help__touch"><kbd>↔</kbd> {{ ui.search.swipe }}</span>
       </div>
-      <p class="search-help__keyboard">悬停输入框可再次查看</p>
-      <p class="search-help__touch">长按左侧图标可再次查看</p>
+      <p class="search-help__keyboard">{{ ui.search.hover }}</p>
+      <p class="search-help__touch">{{ ui.search.hold }}</p>
     </div>
   </div>
 </template>

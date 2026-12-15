@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ui } from '../i18n.ts';
 import { ref, computed } from 'vue';
 import { state, locate, engines, type EditView } from '../state.ts';
 import { openDialog } from './dialog.ts';
@@ -18,11 +19,18 @@ const index = computed(() => (section ? state.data.sections.indexOf(section) : -
 const destination = ref(
   view.type === 'link' ? (view.sectionId ?? found?.section.id ?? state.data.sections[0]?.id) : '',
 );
+const shared = ref(found?.link.shared === true);
+const destinationPrivate = computed(
+  () => state.data.sections.find((item) => item.id === destination.value)?.private,
+);
 const preview = computed(() => {
   try {
-    return buildUrl({ name: name.value || '预览', url: url.value }, '设计灵感');
+    return buildUrl(
+      { name: name.value || ui.value.engines.preview, url: url.value },
+      ui.value.engines.sample,
+    );
   } catch {
-    return '填写包含 {query} 的搜索网址后，这里会显示预览。';
+    return ui.value.engines.previewHint;
   }
 });
 </script>
@@ -34,10 +42,10 @@ const preview = computed(() => {
     data-action="manage-engines"
     @click="openDialog({ type: 'engines' })"
   >
-    ‹ 返回搜索引擎
+    {{ ui.engines.back }}
   </button>
   <label class="field">
-    <span>{{ view.type === 'section' ? '板块名称' : '名称' }}</span>
+    <span>{{ view.type === 'section' ? ui.editor.sectionName : ui.common.name }}</span>
     <input
       v-model="name"
       name="name"
@@ -46,16 +54,16 @@ const preview = computed(() => {
       autocomplete="off"
       :placeholder="
         view.type === 'section'
-          ? '例如：设计灵感'
+          ? ui.editor.sectionPlaceholder
           : view.type === 'engine'
-            ? '例如：哔哩哔哩'
-            : '给链接起个名字'
+            ? ui.editor.enginePlaceholder
+            : ui.editor.linkPlaceholder
       "
     />
   </label>
   <template v-if="view.type === 'link'">
     <label class="field"
-      ><span>网址</span
+      ><span>{{ ui.editor.url }}</span
       ><input
         v-model="url"
         name="url"
@@ -66,28 +74,49 @@ const preview = computed(() => {
         placeholder="https://example.com"
     /></label>
     <label class="field"
-      ><span>所属板块</span>
+      ><span>{{ ui.editor.destination }}</span>
       <select v-model="destination" name="section">
         <option v-for="item in state.data.sections" :key="item.id" :value="item.id">
-          {{ item.name }} · {{ item.private ? '私密' : '公开' }}
+          {{ item.name }} · {{ item.private ? ui.common.private : ui.common.public }}
         </option>
       </select>
     </label>
+    <label v-if="destinationPrivate" class="privacy-option">
+      <input
+        v-model="shared"
+        type="checkbox"
+        name="shared"
+        value="on"
+        :aria-label="ui.editor.shareLink"
+        aria-describedby="share-hint"
+      />
+      <span
+        ><strong>{{ ui.editor.shareLink }}</strong
+        ><small id="share-hint">{{ ui.editor.shareHint }}</small></span
+      >
+    </label>
+    <p v-else class="public-link-note">{{ ui.editor.publicHint }}</p>
     <label class="field"
-      ><span>备注 <small>可选</small></span
-      ><textarea v-model="description" name="desc" rows="3" placeholder="记下它的用途"></textarea>
+      ><span
+        >{{ ui.editor.note }} <small>{{ ui.editor.optional }}</small></span
+      ><textarea
+        v-model="description"
+        name="desc"
+        rows="3"
+        :placeholder="ui.editor.notePlaceholder"
+      ></textarea>
     </label>
   </template>
   <template v-else-if="view.type === 'section'">
     <label class="privacy-option"
       ><input v-model="isPrivate" type="checkbox" name="private" value="on" />
       <span
-        ><strong>私密板块</strong
-        ><small>仅管理员可见。取消勾选并保存后，板块内的链接和备注将对所有访客公开。</small></span
+        ><strong>{{ ui.editor.privacy }}</strong
+        ><small>{{ ui.editor.privacyHint }}</small></span
       >
     </label>
     <div v-if="section" class="section-order">
-      <span>板块顺序</span>
+      <span>{{ ui.editor.sectionOrder }}</span>
       <button
         type="button"
         class="btn"
@@ -95,7 +124,7 @@ const preview = computed(() => {
         :disabled="index === 0"
         @click="stepSection(-1)"
       >
-        ↑ 上移
+        {{ ui.editor.up }}
       </button>
       <button
         type="button"
@@ -104,13 +133,13 @@ const preview = computed(() => {
         :disabled="index === state.data.sections.length - 1"
         @click="stepSection(1)"
       >
-        ↓ 下移
+        {{ ui.editor.down }}
       </button>
     </div>
   </template>
   <template v-else>
     <label class="field"
-      ><span>搜索网址</span
+      ><span>{{ ui.engines.url }}</span
       ><textarea
         v-model="url"
         name="url"
@@ -119,13 +148,15 @@ const preview = computed(() => {
         inputmode="url"
         autocapitalize="off"
         spellcheck="false"
-        placeholder="https://search.bilibili.com/all?keyword={query}"
+        placeholder="https://example.com/search?q={query}"
       ></textarea>
     </label>
-    <p class="engine-help">用 <code>{query}</code> 标记搜索词，会自动处理中文、空格和特殊字符。</p>
+    <p class="engine-help">
+      {{ ui.engines.helpBefore }} <code>{query}</code> {{ ui.engines.helpAfter }}
+    </p>
     <div class="engine-preview">
-      <span>预览 · 搜索「设计灵感」</span><output id="engine-preview">{{ preview }}</output>
+      <span>{{ ui.engines.previewLabel }}</span><output id="engine-preview">{{ preview }}</output>
     </div>
-    <p v-if="engine && engines().length < 2" class="engine-help">至少保留一个搜索引擎。</p>
+    <p v-if="engine && engines().length < 2" class="engine-help">{{ ui.engines.last }}</p>
   </template>
 </template>

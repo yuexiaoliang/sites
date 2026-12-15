@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { fixture, legacy } from '../helpers/collection.ts';
 import { parseBoard } from '../../src/shared/api.ts';
@@ -173,5 +174,113 @@ test('new databases start empty with no preset password or imported links', asyn
   assert.deepEqual(store.read(false).sections, []);
   assert.equal(store.read(false).needsSetup, true);
   assert.equal(store.passwordHash(), null);
-  assert.ok(store.read(false).searchEngines.length);
+  assert.deepEqual(
+    store.read(false).searchEngines.map(({ id }) => id),
+    ['google', 'bing'],
+  );
+});
+
+test('guest API returns the original heading and only explicitly shared links with their notes', async (t) => {
+  const { get, send, setup } = await start(t);
+  const cookie = await setup();
+  const admin = parseBoard(await (await get(cookie)).json());
+  const first = admin.sections[0];
+  const [link] = first.links;
+  const other = {
+    id: 'sibling',
+    name: 'Private sibling',
+    url: 'https://hidden.example.org/',
+    desc: 'Private note',
+  };
+  first.links.unshift(other);
+  const published = { ...link };
+  link.shared = true;
+  const publicSection = { id: 'public', name: 'Public', private: false, links: [] };
+  admin.sections.push(publicSection);
+  const headers = { cookie, 'If-Match': '"1"' };
+  assert.equal((await send('data', admin, { 'If-Match': '"1"' })).status, 401);
+  for (const shared of ['true', 1, null, {}]) {
+    const invalid = { ...admin, sections: [{ ...first, links: [{ ...link, shared }] }] };
+    assert.equal((await send('data', invalid, headers)).status, 400);
+  }
+  assert.equal((await send('data', admin, headers)).status, 200);
+  const response = await get();
+  assert.equal(response.headers.get('etag'), null);
+  const guest = await response.json();
+  assert.deepEqual(guest.sections, [
+    { id: first.id, name: first.name, private: false, links: [published] },
+    publicSection,
+  ]);
+  assert.deepEqual(parseBoard(guest).sections, guest.sections);
+  assert.deepEqual((await (await get(cookie)).json()).sections, admin.sections);
+  delete link.shared;
+  assert.equal((await send('data', admin, headers)).status, 412);
+  assert.equal((await send('data', admin, { cookie, 'If-Match': '"2"' })).status, 200);
+  assert.deepEqual((await (await get()).json()).sections, [publicSection]);
+});
+
+test('v1 migration preserves data, sessions and version, then shares survive restart and backup restore', (t) => {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'sites-migrate-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const filename = path.join(directory, 'sites.sqlite');
+  const old = new DatabaseSync(filename);
+  const expiry = Date.now() + 60000;
+  try {
+    old.exec(fs.readFileSync(new URL('../../src/server/db/schema.sql', import.meta.url), 'utf8'));
+    old.exec(`
+      UPDATE settings SET version = 7, password_hash = 'example';
+      INSERT INTO sections VALUES ('s','Private',1,0),('p','Public',0,1);
+      INSERT INTO links VALUES ('one','s','One','https://example.com/1','First',0),
+        ('two','s','Two','https://example.com/2','Second',1), ('three','p','Three','https://example.com/3','Third',0);
+      INSERT INTO engines VALUES ('custom','Search','https://example.org/?q={query}',0);
+    `);
+    old.prepare("INSERT INTO sessions VALUES ('active', ?)").run(expiry);
+    assert.equal(old.prepare('PRAGMA user_version').get()?.user_version, 1);
+  } finally {
+    old.close();
+  }
+
+  let db = openStore(directory);
+  const board = db.read(true);
+  assert.equal(board.version, 7);
+  assert.equal(db.passwordHash(), 'example');
+  assert.equal(db.sessionExpiry('active'), expiry);
+  assert.equal(board.searchEngines[0].id, 'custom');
+  assert.deepEqual(db.read(false).sections, [board.sections[1]]);
+  const selected = board.sections[0].links[1];
+  const visitorLink = { ...selected };
+  selected.shared = true;
+  assert.equal(db.save(board, 7), true);
+  db.close();
+
+  db = openStore(directory);
+  try {
+    assert.deepEqual(db.read(true).sections, board.sections);
+    assert.deepEqual(db.read(false).sections[0].links, [visitorLink]);
+    db.backup(new Date('2026-10-01T12:00:00Z'));
+  } finally {
+    db.close();
+  }
+  const restored = openStore(
+    path.join(directory, 'copy'),
+    path.join(directory, 'backups', '2026-10-01.json'),
+  );
+  try {
+    assert.deepEqual(restored.read(true).sections, board.sections);
+    assert.deepEqual(restored.read(false).sections, [
+      { ...board.sections[0], private: false, links: [visitorLink] },
+      board.sections[1],
+    ]);
+    assert.equal(restored.passwordHash(), null);
+    assert.equal(restored.sessionExpiry('active'), undefined);
+    board.sections[0].private = false;
+    assert.equal(restored.save(board, 1), true);
+    const visible = restored.read(true);
+    assert.equal(visible.sections[0].links[1].shared, undefined);
+    visible.sections[0].private = true;
+    assert.equal(restored.save(visible, 2), true);
+    assert.deepEqual(restored.read(false).sections, [board.sections[1]]);
+  } finally {
+    restored.close();
+  }
 });

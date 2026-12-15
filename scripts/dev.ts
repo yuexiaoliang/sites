@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { createServer } from 'vite';
+import { cli } from '../src/server/messages.ts';
 import { createApplication } from '../src/server/app.ts';
 
 process.umask(0o077);
@@ -22,7 +23,7 @@ const vite = await createServer({
 });
 await vite.listen();
 vite.printUrls();
-console.log('开发数据目录', directory);
+console.log(cli.devDirectory, directory);
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     await vite.close();

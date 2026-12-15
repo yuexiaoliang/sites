@@ -1,3 +1,4 @@
+import { ui } from '../i18n.ts';
 import { nextTick } from 'vue';
 import { pointer, type LinkDrag } from '../drag/state.ts';
 import { closeLinkHints } from '../board/hints.ts';
@@ -48,7 +49,7 @@ function updateDrop() {
     target.classList.add(dropClass);
   }
   drag.target = { sectionId: section.id, before };
-  setText($('#drag-label'), `移到「${section.name}」${before ? '的此位置' : '末尾'}`, true);
+  setText($('#drag-label'), ui.value.board.dropIn(section.name, Boolean(before)), true);
 }
 
 function dragTick() {
@@ -108,13 +109,13 @@ function showLinkDrag(drag: LinkDrag) {
   avatar.style.setProperty('--hue', String(nameHue(name)));
   avatar.textContent = name.charAt(0).toUpperCase();
   const label = document.createElement('strong');
-  label.textContent = drag.ids.length > 1 ? `${drag.ids.length} 个链接` : name;
+  label.textContent = drag.ids.length > 1 ? ui.value.common.linkCount(drag.ids.length) : name;
   drag.ghost.append(avatar, label);
   document.body.append(drag.ghost);
   for (const node of document.querySelectorAll<HTMLElement>('#main .link-card'))
     if (drag.ids.includes(node.dataset.linkId!)) node.classList.add('drag-source');
   $('#drag-label').hidden = false;
-  $('#drag-label').textContent = '拖到其他板块';
+  $('#drag-label').textContent = ui.value.board.dragToSection;
   reveal([$('#drag-label')], { distance: 5 });
   animate(
     drag.ghost,
@@ -152,7 +153,7 @@ async function endDrag(commitDrop: boolean) {
   document.querySelectorAll('.drag-source').forEach((node) => node.classList.remove('drag-source'));
   if (commitDrop && drag.hasMoved && drag.target)
     moveLinks(drag.ids, drag.target.sectionId, drag.target.before);
-  else if (drag.hasMoved) speak('已取消移动');
+  else if (drag.hasMoved) speak(ui.value.board.moveCanceled);
   await nextTick();
   const card = [...document.querySelectorAll<HTMLElement>('#main .link-card')].find(
     (node) => node.dataset.linkId === drag.ids[0],
