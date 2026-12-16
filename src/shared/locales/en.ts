@@ -1,10 +1,10 @@
 export default {
   invalidResponse: 'Invalid bookmark response.',
-  privateResponse: 'Private sections cannot appear in a public response.',
+  privateResponse: 'Private sections or links cannot appear in a public response.',
   sectionFormat: 'Invalid section.',
   sectionId: 'Each section needs a unique ID.',
   sectionName: 'Invalid section name.',
-  linkSharing: 'Choose whether to share this link.',
+  linkSharing: 'Invalid link visibility.',
   linkFormat: 'Invalid link.',
   linkId: 'Each link needs a unique ID.',
   linkName: 'Invalid link name.',

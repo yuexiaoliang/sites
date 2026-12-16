@@ -1,19 +1,26 @@
 import { ui } from '../i18n.ts';
 import type { Section } from '../../shared/collection.ts';
-import { visitorCanSee, sharedCount } from './visibility.ts';
+import { visitorCanSee, type LinkVisibility } from './visibility.ts';
 import { commit } from '../collection.ts';
 import { closeDialog } from '../editor/dialog.ts';
 import { locate, state } from '../state.ts';
 
-function allowMove(ids: string[], target: Section, keepShared = true) {
+function allowMove(ids: string[], target: Section, edited?: LinkVisibility) {
   const sources = ids.map(locate).filter((item) => item !== null);
+  const arrivingVisible = sources.filter(
+    ({ section, link }) => section.id !== target.id && visitorCanSee(target, edited ?? link),
+  );
+  if (!arrivingVisible.length) return true;
   if (!target.private) {
-    const count = sources.filter(({ section, link }) => !visitorCanSee(section, link)).length;
+    const count = arrivingVisible.filter(
+      ({ section, link }) => !visitorCanSee(section, link),
+    ).length;
     return !count || window.confirm(ui.value.board.confirmMove(target.name, count));
   }
-  const revealsName =
-    keepShared && sources.some(({ link }) => link.shared) && sharedCount(target) === 0;
-  return !revealsName || window.confirm(ui.value.board.shareDestination(target.name));
+  return (
+    target.links.some((link) => visitorCanSee(target, link)) ||
+    window.confirm(ui.value.board.shareDestination(target.name))
+  );
 }
 
 function moveLinks(ids: string[], targetId: string, beforeId: string | null = null) {

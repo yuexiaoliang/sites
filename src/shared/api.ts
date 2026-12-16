@@ -17,7 +17,10 @@ export function parseBoard(value: unknown): BoardResponse {
     searchEngines: value.searchEngines ?? normalizeEngines(),
   };
   validateCollection(data);
-  if (!value.admin && data.sections.some((section) => section.private))
+  if (
+    !value.admin &&
+    data.sections.some((section) => section.private || section.links.some((link) => link.private))
+  )
     throw new ValidationError('privateResponse');
   return {
     ...data,

@@ -164,6 +164,14 @@ test('the browser rejects ambiguous or private visitor data before display', () 
   assert.throws(() => parseBoard({ ...payload, admin: 'false' }));
   assert.throws(() => parseBoard({ ...payload, admin: true, sections: [null] }));
   assert.deepEqual(parseBoard({ ...payload, admin: true }).sections, sections);
+  const mixed = {
+    ...sections[0],
+    private: false,
+    links: [{ ...sections[0].links[0], private: true }],
+  };
+  assert.throws(() => parseBoard({ ...payload, admin: false, sections: [mixed] }), {
+    code: 'privateResponse',
+  });
 });
 
 test('new databases start empty with no preset password or imported links', async (t) => {
@@ -217,6 +225,79 @@ test('guest API returns the original heading and only explicitly shared links wi
   assert.equal((await send('data', admin, headers)).status, 412);
   assert.equal((await send('data', admin, { cookie, 'If-Match': '"2"' })).status, 200);
   assert.deepEqual((await (await get()).json()).sections, [publicSection]);
+});
+
+test('public sections exclude private links and notes from visitor responses, even for the last link', async (t) => {
+  const { get, send, setup } = await start(t);
+  const cookie = await setup();
+  const admin = parseBoard(await (await get(cookie)).json());
+  const [section, other] = admin.sections;
+  section.private = false;
+  const [hidden] = section.links;
+  hidden.private = true;
+  const visible = other.links.pop()!;
+  section.links.push(visible);
+  const headers = { cookie, 'If-Match': '"1"' };
+  for (const invalid of [
+    { private: 'true' },
+    { private: 1 },
+    { private: null },
+    { shared: true },
+  ]) {
+    const data = { ...admin, sections: [{ ...section, links: [{ ...hidden, ...invalid }] }] };
+    assert.equal((await send('data', data, headers)).status, 400);
+  }
+  assert.equal((await send('data', admin, headers)).status, 200);
+  assert.deepEqual((await (await get(cookie)).json()).sections, admin.sections);
+  const guest = await (await get()).json();
+  assert.deepEqual(guest.sections, [{ ...section, links: [visible] }]);
+  for (const value of [hidden.name, hidden.url, hidden.desc!])
+    assert.equal(JSON.stringify(guest).includes(value), false);
+
+  visible.private = true;
+  assert.equal((await send('data', admin, { cookie, 'If-Match': '"2"' })).status, 200);
+  assert.deepEqual((await (await get()).json()).sections, [{ ...section, links: [] }]);
+});
+
+test('v2 upgrade preserves existing shares and restores private links from backup', (t) => {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'sites-upgrade-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const old = new DatabaseSync(path.join(directory, 'sites.sqlite'));
+  try {
+    for (const file of ['schema.sql', '002-link-sharing.sql'])
+      old.exec(fs.readFileSync(new URL('../../src/server/db/' + file, import.meta.url), 'utf8'));
+    old.exec(`
+      INSERT INTO sections VALUES ('s','Private',1,0), ('p','Public',0,1);
+      INSERT INTO links VALUES ('one','s','One','https://example.com/1','First',0,1),
+        ('two','p','Two','https://example.com/2','Second',0,0);
+      INSERT INTO engines VALUES ('custom','Search','https://example.org/?q={query}',0);
+    `);
+  } finally {
+    old.close();
+  }
+  const db = openStore(directory);
+  const board = db.read(true);
+  const guest = db.read().sections;
+  try {
+    assert.equal(board.sections[0].links[0].shared, true);
+    assert.deepEqual(
+      guest.map((s) => s.links.map((l) => l.id)),
+      [['one'], ['two']],
+    );
+    board.sections[1].links[0].private = true;
+    assert.equal(db.save(board, board.version), true);
+    db.backup(new Date('2026-10-02T12:00:00Z'));
+  } finally {
+    db.close();
+  }
+  for (const store of [
+    openStore(directory),
+    openStore(path.join(directory, 'copy'), path.join(directory, 'backups', '2026-10-02.json')),
+  ]) {
+    t.after(() => store.close());
+    assert.deepEqual(store.read(true).sections, board.sections);
+    assert.deepEqual(store.read().sections, [guest[0], { ...guest[1], links: [] }]);
+  }
 });
 
 test('v1 migration preserves data, sessions and version, then shares survive restart and backup restore', (t) => {

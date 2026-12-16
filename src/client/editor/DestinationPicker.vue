@@ -40,8 +40,8 @@ const current = computed(() => {
       <AppIcon name="folder" /><span
         >{{ section.name
         }}<small
-          >{{ ui.common.linkCount(section.links.length) }} ·
-          {{ section.private ? ui.common.private : ui.common.public }}</small
+          >{{ ui.common.linkCount(section.links.length)
+          }}<template v-if="section.private"> · {{ ui.common.private }}</template></small
         ></span
       >
       <em>{{ current === section.id ? ui.editor.current : ui.editor.moveHere }}</em>

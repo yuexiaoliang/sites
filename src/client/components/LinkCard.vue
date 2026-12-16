@@ -9,7 +9,11 @@ import { nameHue, safeHref } from '../ui/elements.ts';
 import { animate, onScreen } from '../ui/motion.ts';
 import AppIcon from './AppIcon.vue';
 
-const { link, sectionId } = defineProps<{ link: Link; sectionId: string }>();
+const { link, sectionId, isPrivate } = defineProps<{
+  link: Link;
+  sectionId: string;
+  isPrivate: boolean;
+}>();
 const selected = computed(() => state.selected.has(link.id));
 const card = useTemplateRef('card');
 const description = computed(() => link.desc || link.url.replace(/^https?:\/\//, ''));
@@ -92,8 +96,14 @@ function select(event: MouseEvent) {
       >
     </component>
     <span v-if="!state.selecting" class="link-hint" aria-hidden="true"></span>
-    <span v-if="state.admin && link.shared" class="link-shared" :title="ui.editor.shareHint">
-      <AppIcon name="globe" />{{ ui.common.public }}
+    <span
+      v-if="state.admin && isPrivate"
+      class="link-private"
+      role="img"
+      :aria-label="ui.common.private"
+      :title="ui.common.private"
+    >
+      <AppIcon name="lock" />
     </span>
     <button
       v-if="state.admin && !state.selecting"

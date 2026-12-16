@@ -25,7 +25,6 @@ export default {
     reload: 'Reload',
     name: 'Name',
     private: 'Private',
-    public: 'Public',
     section: 'Section',
     selectAll: 'Select all',
     moveTo: 'Move',
@@ -82,7 +81,7 @@ export default {
     switched: (name: string) => `Switched to ${name}`,
   },
   board: {
-    sharedCount: (count: number) => `${count} shared`,
+    privateByDefault: 'Private by default',
     all: 'All',
     filter: 'Filter by section',
     main: 'Bookmarks',
@@ -126,10 +125,13 @@ export default {
   editor: {
     shareLink: 'Share this link',
     unshareLink: 'Stop sharing',
+    privateLink: 'Make this link private',
+    restoreLink: 'Make this link public',
     confirmShare: 'Make public',
     shareHint:
       'Visitors will see the section name, link title, URL and note. Other links stay unchanged.',
-    publicHint: 'This section is public. Visitors can see this link and its note.',
+    privateLinkHint:
+      'Check to hide this link and its note from visitors. Uncheck to make them visible.',
     close: 'Close panel',
     sectionName: 'Section name',
     sectionPlaceholder: 'e.g. Design inspiration',
@@ -142,7 +144,7 @@ export default {
     notePlaceholder: 'What is this link for?',
     privacy: 'Private section',
     privacyHint:
-      'Only individually shared links are visible to visitors. Uncheck to publish the section name, all links and their notes.',
+      'Visitors see only individually shared links in a private section. Uncheck to show the section name, links and notes, except for links marked private.',
     sectionOrder: 'Section order',
     up: '↑ Up',
     down: '↓ Down',
@@ -204,6 +206,8 @@ export default {
   feedback: {
     shared: (name: string) => `Shared “${name}”`,
     unshared: (name: string) => `Stopped sharing “${name}”`,
+    privateLink: (name: string) => `Made “${name}” private`,
+    restoredLink: (name: string) => `Made “${name}” public`,
     retry: 'Something went wrong. Please try again.',
     network: 'Check your connection and try again.',
     reload: 'Reloading will discard unsaved changes on this page. Load the latest version?',

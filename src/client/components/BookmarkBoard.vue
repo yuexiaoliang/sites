@@ -3,7 +3,7 @@ import { ui } from '../i18n.ts';
 import { computed } from 'vue';
 import { visibleSections, collectionQuery, total, state } from '../state.ts';
 import { openDialog, addLink } from '../editor/dialog.ts';
-import { sharedCount } from '../board/visibility.ts';
+import { visitorCanSee } from '../board/visibility.ts';
 import { filterSection } from '../board/layout.ts';
 import { feedback } from '../ui/feedback.ts';
 import { retry } from '../actions.ts';
@@ -11,8 +11,12 @@ import LinkCard from './LinkCard.vue';
 import AppIcon from './AppIcon.vue';
 
 defineProps<{ welcome: boolean }>();
-const sharedCounts = computed(
-  () => new Map(state.data.sections.map((section) => [section.id, sharedCount(section)])),
+// Keep the section label accurate even when a search filters out its shared links.
+const sharedSections = computed(
+  () =>
+    new Set(
+      state.data.sections.filter((s) => s.links.some((link) => link.shared)).map((s) => s.id),
+    ),
 );
 const tabs = computed(() => [
   { id: 'all', name: ui.value.board.all, private: false, count: total() },
@@ -38,10 +42,8 @@ const tabs = computed(() => [
       :aria-current="state.active === tab.id ? 'true' : undefined"
       @click="filterSection(tab.id)"
     >
-      <AppIcon
-        v-if="state.admin && tab.private"
-        :name="sharedCounts.get(tab.id) ? 'globe' : 'lock'"
-      />{{ tab.name }}<small>{{ tab.count }}</small>
+      <AppIcon v-if="state.admin && tab.private" name="lock" />{{ tab.name
+      }}<small>{{ tab.count }}</small>
     </button>
   </nav>
   <div class="notice notice--error" id="status" role="alert" :hidden="!feedback.error">
@@ -72,15 +74,11 @@ const tabs = computed(() => [
             <AppIcon name="grip" />
           </button>
           <span>{{ section.name }}</span><small>{{ section.links.length }}</small>
-          <template v-if="state.admin">
-            <span v-if="section.private && sharedCounts.get(section.id)" class="public-badge">{{
-              ui.board.sharedCount(sharedCounts.get(section.id)!)
-            }}</span>
-            <span v-else-if="section.private" class="private-badge"
-              ><AppIcon name="lock" />{{ ui.common.private }}</span
-            >
-            <span v-else class="public-badge">{{ ui.common.public }}</span>
-          </template>
+          <span v-if="state.admin && section.private" class="private-badge"
+            ><AppIcon name="lock" />{{
+              sharedSections.has(section.id) ? ui.board.privateByDefault : ui.common.private
+            }}</span
+          >
         </h2>
         <div v-if="state.admin" class="group__tools">
           <button
@@ -111,6 +109,7 @@ const tabs = computed(() => [
           :key="link.id"
           :link="link"
           :section-id="section.id"
+          :is-private="!visitorCanSee(section, link)"
         />
         <button
           v-if="state.admin && !section.links.length"

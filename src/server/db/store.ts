@@ -9,7 +9,14 @@ import { backupCollection } from './backup.ts';
 type Settings = { version: number; password_hash: string | null };
 type BoardRow = { id: string; name: string; private: number } & (
   | { link_id: null }
-  | { link_id: string; link_name: string; url: string; description: string; shared: number }
+  | {
+      link_id: string;
+      link_name: string;
+      url: string;
+      description: string;
+      shared: number;
+      link_private: number;
+    }
 );
 export type Store = ReturnType<typeof openStore>;
 export function openStore(directory: string, importFile?: string | null) {
@@ -37,7 +44,7 @@ export function openStore(directory: string, importFile?: string | null) {
       'INSERT INTO sections (id, name, private, pos) VALUES (?, ?, ?, ?)',
     );
     const saveLink = db.prepare(
-      'INSERT INTO links (id, section_id, name, url, description, pos, shared) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO links (id, section_id, name, url, description, pos, shared, private) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     );
     const saveEngine = db.prepare('INSERT INTO engines (id, name, url, pos) VALUES (?, ?, ?, ?)');
     data.sections.forEach((s, i) => {
@@ -51,6 +58,7 @@ export function openStore(directory: string, importFile?: string | null) {
           link.desc ?? '',
           j,
           Number(s.private && link.shared === true),
+          Number(link.private === true),
         ),
       );
     });
@@ -60,10 +68,12 @@ export function openStore(directory: string, importFile?: string | null) {
   try {
     transaction(() => {
       const schema = db.prepare('PRAGMA user_version').get()?.user_version;
-      if (schema === 2) return;
-      if (schema !== 0 && schema !== 1) throw new Error(cli.schema);
+      if (schema === 3) return;
+      if (schema !== 0 && schema !== 1 && schema !== 2) throw new Error(cli.schema);
       if (schema === 0) db.exec(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
-      db.exec(fs.readFileSync(new URL('./002-link-sharing.sql', import.meta.url), 'utf8'));
+      if (schema < 2)
+        db.exec(fs.readFileSync(new URL('./002-link-sharing.sql', import.meta.url), 'utf8'));
+      db.exec(fs.readFileSync(new URL('./003-link-privacy.sql', import.meta.url), 'utf8'));
       if (schema === 0) replaceRows(importData(importFile));
     });
   } catch (error) {
@@ -74,13 +84,15 @@ export function openStore(directory: string, importFile?: string | null) {
   const settings = () =>
     db.prepare('SELECT version, password_hash FROM settings WHERE id = 1').get() as Settings;
 
-  // Filter after the join. A private section appears only on rows of explicitly
-  // shared links, while a public section can still appear when it is empty.
+  // Filter links in the join so a public heading survives even when every link
+  // is hidden. Private headings require at least one visible link.
   const selectBoard = db.prepare(`
-    SELECT s.id, s.name, s.private, l.id AS link_id, l.name AS link_name, l.url, l.description, l.shared
+    SELECT s.id, s.name, s.private, l.id AS link_id, l.name AS link_name,
+           l.url, l.description, l.shared, l.private AS link_private
     FROM sections AS s
     LEFT JOIN links AS l ON l.section_id = s.id
-    WHERE s.private = 0 OR l.shared = 1 OR ? = 1
+      AND (:admin = 1 OR (l.private = 0 AND (s.private = 0 OR l.shared = 1)))
+    WHERE :admin = 1 OR s.private = 0 OR l.id IS NOT NULL
     ORDER BY s.pos, l.pos
   `);
   const selectEngines = db.prepare('SELECT id, name, url FROM engines ORDER BY pos');
@@ -89,7 +101,7 @@ export function openStore(directory: string, importFile?: string | null) {
     return transaction(() => {
       const { version, password_hash } = settings();
       const sections = new Map<string, Section>();
-      for (const row of selectBoard.iterate(Number(admin)) as Iterable<BoardRow>) {
+      for (const row of selectBoard.iterate({ admin: Number(admin) }) as Iterable<BoardRow>) {
         if (!sections.has(row.id)) {
           sections.set(row.id, {
             id: row.id,
@@ -105,6 +117,7 @@ export function openStore(directory: string, importFile?: string | null) {
             url: row.url,
             desc: row.description,
             ...(admin && row.shared ? { shared: true } : {}),
+            ...(admin && row.link_private ? { private: true } : {}),
           });
       }
       return {

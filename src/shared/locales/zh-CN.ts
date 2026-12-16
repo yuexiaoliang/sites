@@ -1,10 +1,10 @@
 export default {
   invalidResponse: '收藏响应格式无效',
-  privateResponse: '访客数据包含私密板块',
+  privateResponse: '访客数据包含私密板块或链接',
   sectionFormat: '板块格式无效',
   sectionId: '板块必须使用唯一标识',
   sectionName: '板块名称无效',
-  linkSharing: '请明确选择是否单独公开此链接',
+  linkSharing: '链接的可见范围无效',
   linkFormat: '链接格式无效',
   linkId: '链接必须使用唯一标识',
   linkName: '链接名称无效',

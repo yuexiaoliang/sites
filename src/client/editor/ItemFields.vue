@@ -19,9 +19,19 @@ const index = computed(() => (section ? state.data.sections.indexOf(section) : -
 const destination = ref(
   view.type === 'link' ? (view.sectionId ?? found?.section.id ?? state.data.sections[0]?.id) : '',
 );
-const shared = ref(found?.link.shared === true);
+const visibility = ref(found?.link.private ? 'private' : found?.link.shared ? 'shared' : '');
 const destinationPrivate = computed(
   () => state.data.sections.find((item) => item.id === destination.value)?.private,
+);
+const override = computed(() => (destinationPrivate.value ? 'shared' : 'private'));
+const overrideChecked = computed({
+  get: () => visibility.value === override.value,
+  set: (checked: boolean) => {
+    visibility.value = checked ? override.value : '';
+  },
+});
+const visibilityLabel = computed(() =>
+  destinationPrivate.value ? ui.value.editor.shareLink : ui.value.editor.privateLink,
 );
 const preview = computed(() => {
   try {
@@ -77,25 +87,25 @@ const preview = computed(() => {
       ><span>{{ ui.editor.destination }}</span>
       <select v-model="destination" name="section">
         <option v-for="item in state.data.sections" :key="item.id" :value="item.id">
-          {{ item.name }} · {{ item.private ? ui.common.private : ui.common.public }}
+          {{ item.name }}{{ item.private ? ' · ' + ui.common.private : '' }}
         </option>
       </select>
     </label>
-    <label v-if="destinationPrivate" class="privacy-option">
+    <input type="hidden" name="visibility" :value="visibility" />
+    <label class="privacy-option">
       <input
-        v-model="shared"
+        v-model="overrideChecked"
         type="checkbox"
-        name="shared"
-        value="on"
-        :aria-label="ui.editor.shareLink"
-        aria-describedby="share-hint"
+        :aria-label="visibilityLabel"
+        aria-describedby="visibility-hint"
       />
       <span
-        ><strong>{{ ui.editor.shareLink }}</strong
-        ><small id="share-hint">{{ ui.editor.shareHint }}</small></span
+        ><strong>{{ visibilityLabel }}</strong
+        ><small id="visibility-hint">{{
+          destinationPrivate ? ui.editor.shareHint : ui.editor.privateLinkHint
+        }}</small></span
       >
     </label>
-    <p v-else class="public-link-note">{{ ui.editor.publicHint }}</p>
     <label class="field"
       ><span
         >{{ ui.editor.note }} <small>{{ ui.editor.optional }}</small></span

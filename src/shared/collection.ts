@@ -8,6 +8,8 @@ export interface Link {
   desc?: string;
   /** Explicitly share this link while its section stays private. */
   shared?: boolean;
+  /** Keep this link private even if its section is public. */
+  private?: boolean;
 }
 export interface Section {
   id: string;
@@ -77,6 +79,8 @@ export function validateCollection(data: unknown): asserts data is Collection {
     for (const link of section.links) {
       checkItem(link, ids, 'link');
       check(link.shared === undefined || typeof link.shared === 'boolean', 'linkSharing');
+      check(link.private === undefined || typeof link.private === 'boolean', 'linkSharing');
+      check(!(link.private && link.shared), 'linkSharing');
       validateUrl(link.url);
       check(link.desc === undefined || typeof link.desc === 'string', 'invalidNote');
     }

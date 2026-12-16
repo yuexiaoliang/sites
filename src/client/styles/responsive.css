@@ -318,14 +318,23 @@
     top: auto;
   }
 }
+@media (max-width: 420px) {
+  .group__title:has(.private-badge) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    row-gap: 0;
+  }
+  .group__title .section-handle {
+    grid-row: span 2;
+  }
+  .group__title .private-badge {
+    grid-column: 2 / -1;
+  }
+}
 @media (max-width: 380px) {
   .group__head,
   .group__title {
     gap: 4px;
-  }
-  .link-shared {
-    padding-inline: 5px;
-    margin-inline: 2px;
   }
   .masthead__row,
   .masthead__account {

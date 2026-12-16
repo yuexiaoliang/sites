@@ -1,11 +1,9 @@
 import type { Link, Section } from '../../shared/collection.ts';
 
-export function visitorCanSee(section: Section, link: Link) {
-  return !section.private || link.shared === true;
-}
+export type LinkVisibility = Pick<Link, 'shared' | 'private'>;
 
-export function sharedCount(section: Section) {
-  return section.links.filter((link) => link.shared).length;
+export function visitorCanSee(section: Section, link: LinkVisibility) {
+  return !link.private && (!section.private || link.shared === true);
 }
 
 // Undo can restore a deleted public link, a share, or a previously visible section name.

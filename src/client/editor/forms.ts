@@ -22,8 +22,11 @@ async function saveItem(dialog: EditView, fields: Fields) {
       : type === 'link'
         ? normalizeUrl(fields.url)
         : '';
-  if (type === 'link' && (!target || (id && !allowMove([id], target, fields.shared === 'on'))))
-    return;
+  const visibility = {
+    shared: target?.private && fields.visibility === 'shared' ? true : undefined,
+    private: fields.visibility === 'private' ? true : undefined,
+  };
+  if (type === 'link' && (!target || (id && !allowMove([id], target, visibility)))) return;
   await closeDialog();
   commit(
     () => {
@@ -54,7 +57,7 @@ async function saveItem(dialog: EditView, fields: Fields) {
             name,
             url,
             desc: fields.desc.trim(),
-            shared: target.private && fields.shared === 'on' ? true : undefined,
+            ...visibility,
           };
           if (!current) target.links.unshift({ ...values, id: uid() });
           else {

@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { commit } from '../collection.ts';
 import { ui } from '../i18n.ts';
 import { locate } from '../state.ts';
 import { closeDialog, openDialog } from './dialog.ts';
 import { deleteItem } from './delete.ts';
 import { stepLink } from '../board/move.ts';
+import { visitorCanSee } from '../board/visibility.ts';
 import { startSelection } from '../board/selection.ts';
 import AppIcon from '../components/AppIcon.vue';
 const { id } = defineProps<{ id: string }>();
 const found = locate(id);
+const visible = found && visitorCanSee(found.section, found.link);
+const visibilityAction = computed(() => {
+  const { editor } = ui.value;
+  if (found?.section.private) return visible ? editor.unshareLink : editor.shareLink;
+  return visible ? editor.privateLink : editor.restoreLink;
+});
 const index = found?.section.links.findIndex((link) => link.id === id);
 const confirming = ref(false);
 const shareButton = useTemplateRef('shareButton');
@@ -21,17 +28,24 @@ async function confirmSharing(show: boolean) {
   (show ? cancelButton : shareButton).value?.focus({ preventScroll: true });
 }
 
-async function setSharing(shared: boolean) {
-  if (!found?.section.private) return;
-  const { link } = found;
+async function setSharing(makePublic: boolean) {
+  if (!found) return;
+  const { section, link } = found;
   await closeDialog();
-  commit(
-    () => {
-      if (shared) link.shared = true;
-      else delete link.shared;
-    },
-    shared ? ui.value.feedback.shared(link.name) : ui.value.feedback.unshared(link.name),
-  );
+  const { feedback } = ui.value;
+  const message = section.private
+    ? makePublic
+      ? feedback.shared
+      : feedback.unshared
+    : makePublic
+      ? feedback.restoredLink
+      : feedback.privateLink;
+  commit(() => {
+    if (makePublic && section.private) link.shared = true;
+    else delete link.shared;
+    if (!makePublic && !section.private) link.private = true;
+    else delete link.private;
+  }, message(link.name));
 }
 </script>
 <template>
@@ -76,15 +90,14 @@ async function setSharing(shared: boolean) {
       <AppIcon name="edit" /> {{ ui.editor.editDetails }}
     </button>
     <button
-      v-if="found.section.private"
       ref="shareButton"
       type="button"
       class="btn sheet-action"
       data-action="share-link"
-      @click="found.link.shared ? setSharing(false) : confirmSharing(true)"
+      @click="visible ? setSharing(false) : confirmSharing(true)"
     >
-      <AppIcon :name="found.link.shared ? 'lock' : 'globe'" />
-      {{ found.link.shared ? ui.editor.unshareLink : ui.editor.shareLink }}
+      <AppIcon :name="visible ? 'lock' : 'globe'" />
+      {{ visibilityAction }}
     </button>
     <button
       type="button"

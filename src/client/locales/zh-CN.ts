@@ -26,7 +26,6 @@ export default {
     reload: '重新加载',
     name: '名称',
     private: '私密',
-    public: '公开',
     section: '板块',
     selectAll: '全选',
     moveTo: '移动到',
@@ -81,7 +80,7 @@ export default {
     switched: (name: string) => `已切换到 ${name}`,
   },
   board: {
-    sharedCount: (count: number) => `${count} 项公开`,
+    privateByDefault: '默认私密',
     all: '全部',
     filter: '板块筛选',
     main: '收藏链接',
@@ -123,9 +122,11 @@ export default {
   editor: {
     shareLink: '单独公开',
     unshareLink: '取消公开',
+    privateLink: '单独私密',
+    restoreLink: '取消私密',
     confirmShare: '确认公开',
     shareHint: '访客会看到板块名、链接名称、网址和备注。其他链接不受影响。',
-    publicHint: '当前板块已公开，访客可看到此链接和备注。',
+    privateLinkHint: '勾选后，只有管理员能看到此链接和备注。取消勾选后，访客也能看到。',
     close: '关闭操作面板',
     sectionName: '板块名称',
     sectionPlaceholder: '例如：设计灵感',
@@ -138,7 +139,7 @@ export default {
     notePlaceholder: '记下它的用途',
     privacy: '私密板块',
     privacyHint:
-      '私密板块中，只有单独公开的链接对访客可见。取消勾选后，板块名、所有链接和备注都将公开。',
+      '勾选后，访客只能看到单独公开的链接和所在板块名。取消勾选后，除了单独设为私密的链接，其余链接和备注都会公开。',
     sectionOrder: '板块顺序',
     up: '↑ 上移',
     down: '↓ 下移',
@@ -200,6 +201,8 @@ export default {
   feedback: {
     shared: (name: string) => `已单独公开「${name}」`,
     unshared: (name: string) => `已取消公开「${name}」`,
+    privateLink: (name: string) => `已将「${name}」设为私密`,
+    restoredLink: (name: string) => `已恢复公开「${name}」`,
     retry: '操作失败，请稍后重试',
     network: '请检查网络连接后重试。',
     reload: '重新加载会丢弃此页面未保存的修改。要加载最新版本吗？',

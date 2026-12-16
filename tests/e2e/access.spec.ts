@@ -37,7 +37,8 @@ test('one-time setup, public board, visitor controls, login and password change'
     await page.reload();
     await expect(page.locator('.link-card')).toHaveCount(2);
     await expect(page.locator('.private-badge')).toHaveCount(1);
-    await expect(page.locator('.public-badge')).toHaveCount(1);
+    await expect(page.locator('#main')).not.toContainText('公开');
+    await expect(page.locator('[data-section-id="news"] .link-private')).toHaveCount(0);
     const confirmation = page.waitForEvent('dialog');
     const move = page.locator('[data-grip="doc"]').press('Shift+ArrowRight');
     const dialog = await confirmation;
