@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ui } from '../i18n.ts';
 import { state } from '../state.ts';
-import { openDialog, addLink } from '../editor/dialog.ts';
+import { openDialog, addArticle, addLink } from '../editor/dialog.ts';
 import { startSelection, selectVisible, clearSelection } from '../board/selection.ts';
 import { undo } from '../collection.ts';
 import AppIcon from './AppIcon.vue';
@@ -50,7 +50,16 @@ import AppIcon from './AppIcon.vue';
         :aria-label="ui.editor.addLink"
         @click="addLink()"
       >
-        <AppIcon name="plus" /> {{ ui.common.add }}
+        <AppIcon name="plus" /> {{ ui.common.link }}
+      </button>
+      <button
+        type="button"
+        class="btn"
+        data-action="add-article"
+        :aria-label="ui.editor.addArticle"
+        @click="addArticle"
+      >
+        <AppIcon name="book" /> {{ ui.common.article }}
       </button>
       <button type="button" class="btn" data-action="select" @click="startSelection()">
         {{ ui.common.select }}

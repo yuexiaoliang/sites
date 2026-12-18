@@ -5,7 +5,7 @@ import { computed, watchEffect } from 'vue';
 import { state, total, visibleSections, collectionQuery } from './state.ts';
 import { undo } from './collection.ts';
 import { accountAction } from './actions.ts';
-import { addLink, openDialog } from './editor/dialog.ts';
+import { addArticle, addLink, openDialog } from './editor/dialog.ts';
 import { startSelection } from './board/selection.ts';
 import { feedback, hideToast } from './ui/feedback.ts';
 import AppIcon from './components/AppIcon.vue';
@@ -75,6 +75,14 @@ watchEffect(() => {
               @click="openDialog({ type: 'section' })"
             >
               {{ ui.board.addSection }}
+            </button>
+            <button
+              class="btn btn--ghost"
+              type="button"
+              data-action="add-article"
+              @click="addArticle"
+            >
+              <AppIcon name="book" /> {{ ui.editor.addArticle }}
             </button>
             <button
               class="btn btn--primary"

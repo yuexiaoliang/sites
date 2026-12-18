@@ -27,6 +27,7 @@ test('the source export includes startup files and excludes personal data, histo
     'src/server/db/schema.sql',
     'src/server/db/002-link-sharing.sql',
     'src/server/db/003-link-privacy.sql',
+    'src/server/db/004-section-layout.sql',
     'src/shared/search.ts',
   ]) {
     assert.ok(files.includes(required), required);

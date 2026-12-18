@@ -22,6 +22,25 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 900px) {
+  .article-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .link-card--article:not(:first-child) {
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .link-card--article:not(:last-child) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .link-card--article:hover {
+    box-shadow: none;
+    border-color: var(--border);
+  }
+}
 @media (pointer: coarse) {
   .search-help .search-help__keyboard {
     display: none;
@@ -54,14 +73,20 @@
     margin-left: 0;
   }
 }
-@media (min-width: 641px) and (max-width: 760px) {
+@media (min-width: 641px) and (max-width: 900px) {
   .masthead__actions .btn,
   #account-action {
-    padding-inline: 8px;
+    padding-inline: 6px;
   }
   .masthead__row,
+  .masthead__actions,
   .masthead__account {
-    gap: 6px;
+    gap: 4px;
+  }
+}
+@media (min-width: 641px) and (max-width: 720px) {
+  .is-admin .masthead__subtitle {
+    display: none;
   }
 }
 @media (max-width: 640px) {
@@ -182,6 +207,51 @@
     width: 19px;
     height: 19px;
   }
+  .link-card--article .card-link {
+    min-height: 56px;
+    padding: 8px 12px;
+  }
+  /* Reserve space next to the domain, leaving the full width for the title. */
+  .link-card--article {
+    --article-controls-width: 88px;
+    --article-controls-height: 36px;
+  }
+  .has-selection .link-card--article {
+    --article-controls-width: 44px;
+  }
+  .is-admin .link-card--article .card-link {
+    padding-bottom: 0;
+  }
+  .is-admin .link-card--article .article-url {
+    line-height: var(--article-controls-height);
+    margin: 0 var(--article-controls-width) 0 0;
+  }
+  .link-card--article:has(.link-private) .article-url {
+    margin-right: calc(var(--article-controls-width) + 16px);
+  }
+  .link-card--article :is(.drag-handle, .card-select, .link-private, .card-menu) {
+    position: absolute;
+    bottom: 0;
+    min-height: var(--article-controls-height);
+    height: var(--article-controls-height);
+    z-index: 1;
+  }
+  .link-card--article :is(.card-menu, .card-select) {
+    right: 0;
+    width: 44px;
+  }
+  .link-card--article .drag-handle {
+    right: 44px;
+  }
+  .link-card--article .link-private {
+    right: var(--article-controls-width);
+    align-items: center;
+  }
+  .link-card--article .link-hint {
+    top: auto;
+    bottom: 3px;
+    z-index: 2;
+  }
   .actionbar,
   .has-selection .actionbar {
     position: fixed;
@@ -212,6 +282,10 @@
     min-height: 46px;
     padding: 10px 12px;
     font-size: 13px;
+  }
+  .actionbar[data-mode='normal'] .btn {
+    gap: 4px;
+    padding-inline: 4px;
   }
   .actionbar .btn--text {
     flex: 0 0 auto;
@@ -302,23 +376,12 @@
     bottom: calc(85px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 28px);
   }
-  .drop-before::before,
-  .drop-after::after {
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 3px;
-  }
-  .drop-before::before {
-    top: -5px;
-    bottom: auto;
-  }
-  .drop-after::after {
-    bottom: -5px;
-    top: auto;
-  }
 }
 @media (max-width: 420px) {
+  .actionbar[data-mode='normal'] .btn[data-action='undo'] svg,
+  :lang(en) .actionbar[data-mode='normal'] .btn svg {
+    display: none;
+  }
   .group__title:has(.private-badge) {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;

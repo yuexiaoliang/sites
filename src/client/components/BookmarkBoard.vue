@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { ui } from '../i18n.ts';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { visibleSections, collectionQuery, total, state } from '../state.ts';
 import { openDialog, addLink } from '../editor/dialog.ts';
 import { visitorCanSee } from '../board/visibility.ts';
-import { filterSection } from '../board/layout.ts';
+import { filterSection, revealActiveTab } from '../board/layout.ts';
 import { feedback } from '../ui/feedback.ts';
 import { retry } from '../actions.ts';
 import LinkCard from './LinkCard.vue';
 import AppIcon from './AppIcon.vue';
 
 defineProps<{ welcome: boolean }>();
+// Saving the first article or undoing it can change the active tab without a click.
+watch(() => state.active, revealActiveTab, { flush: 'post' });
+
 // Keep the section label accurate even when a search filters out its shared links.
 const sharedSections = computed(
   () =>
@@ -19,10 +22,11 @@ const sharedSections = computed(
     ),
 );
 const tabs = computed(() => [
-  { id: 'all', name: ui.value.board.all, private: false, count: total() },
-  ...state.data.sections.map(({ id, name, links, private: isPrivate }) => ({
+  { id: 'all', name: ui.value.board.all, private: false, count: total(), article: false },
+  ...state.data.sections.map(({ id, name, links, layout, private: isPrivate }) => ({
     id,
     name,
+    article: layout === 'articles',
     private: isPrivate,
     count: links.length,
   })),
@@ -42,6 +46,7 @@ const tabs = computed(() => [
       :aria-current="state.active === tab.id ? 'true' : undefined"
       @click="filterSection(tab.id)"
     >
+      <AppIcon v-if="tab.article" name="book" />
       <AppIcon v-if="state.admin && tab.private" name="lock" />{{ tab.name
       }}<small>{{ tab.count }}</small>
     </button>
@@ -86,7 +91,11 @@ const tabs = computed(() => [
             class="btn icon-btn"
             data-action="add-link"
             :data-section="section.id"
-            :aria-label="ui.board.addTo(section.name)"
+            :aria-label="
+              section.layout === 'articles'
+                ? ui.board.addArticleTo(section.name)
+                : ui.board.addTo(section.name)
+            "
             @click="addLink(section.id)"
           >
             <AppIcon name="plus" />
@@ -103,12 +112,12 @@ const tabs = computed(() => [
           </button>
         </div>
       </div>
-      <div class="grid">
+      <div :class="section.layout === 'articles' ? 'article-list' : 'grid'">
         <LinkCard
           v-for="link in section.links"
           :key="link.id"
           :link="link"
-          :section-id="section.id"
+          :section="section"
           :is-private="!visitorCanSee(section, link)"
         />
         <button
@@ -119,7 +128,7 @@ const tabs = computed(() => [
           :data-section="section.id"
           @click="addLink(section.id)"
         >
-          {{ ui.board.drop }}
+          {{ section.layout === 'articles' ? ui.board.dropArticle : ui.board.drop }}
         </button>
       </div>
     </section>

@@ -50,6 +50,12 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.editor__panel[data-view='actions'] h2 {
+  max-height: 3lh;
+  overflow-y: auto;
+  font-size: 18px;
+  scrollbar-width: thin;
+}
 #editor-description {
   margin: 0 0 25px;
   font-size: 12px;
@@ -125,6 +131,54 @@
 .field textarea {
   resize: vertical;
   min-height: 90px;
+}
+.layout-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.layout-picker legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.layout-picker label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.layout-picker input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.layout-picker label:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-hover);
+}
+.layout-picker label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.layout-picker small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--text-2);
 }
 .editor__footer {
   display: flex;

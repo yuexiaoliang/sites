@@ -1,6 +1,17 @@
 <script setup lang="ts">
 defineProps<{
-  name: 'globe' | 'lock' | 'grip' | 'plus' | 'edit' | 'folder' | 'arrow' | 'check' | 'undo';
+  name:
+    | 'globe'
+    | 'lock'
+    | 'grip'
+    | 'plus'
+    | 'edit'
+    | 'folder'
+    | 'arrow'
+    | 'check'
+    | 'undo'
+    | 'book'
+    | 'grid';
 }>();
 </script>
 <template>
@@ -21,6 +32,15 @@ defineProps<{
       <circle cx="12" cy="12" r="9.25" />
       <ellipse cx="12" cy="12" rx="4" ry="9.25" />
       <path d="M3 12h18" />
+    </template>
+    <template v-else-if="name === 'book'">
+      <path d="M12 6C9 4 5.5 4 2 5v14c3.5-1 7-1 10 1 3-2 6.5-2 10-1V5c-3.5-1-7-1-10 1Zm0 0v14" />
+    </template>
+    <template v-else-if="name === 'grid'">
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
     </template>
     <template v-else-if="name === 'grip'">
       <circle cx="9" cy="5" r="1.5" />

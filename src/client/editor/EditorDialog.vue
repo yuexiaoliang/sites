@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ui } from '../i18n.ts';
 import { computed, ref } from 'vue';
-import { type Dialog, state, engines } from '../state.ts';
+import { type Dialog, state, engines, locate } from '../state.ts';
 import { closeDialog } from './dialog.ts';
 import { deleteItem } from './delete.ts';
 import { useEditorForm } from './forms.ts';
@@ -12,18 +12,27 @@ import EngineList from './EngineList.vue';
 import LinkActions from './LinkActions.vue';
 import DestinationPicker from './DestinationPicker.vue';
 
-const props = defineProps<{ view: Dialog }>();
-const copy = computed(() => editorCopy(props.view));
-const { save, submitting, error, reportInvalid, clearInvalid } = useEditorForm(props.view);
+const { view } = defineProps<{ view: Dialog }>();
+const destination = ref(
+  view.type === 'link'
+    ? (view.sectionId ?? (view.id ? locate(view.id)?.section.id : state.data.sections[0]?.id))
+    : undefined,
+);
+const target = computed(() =>
+  view.type === 'link'
+    ? (view.draftSection ?? state.data.sections.find((section) => section.id === destination.value))
+    : undefined,
+);
+const copy = computed(() => editorCopy(view, target.value?.layout === 'articles'));
+const { save, submitting, error, reportInvalid, clearInvalid } = useEditorForm(view);
 const confirmDelete = ref(false);
 const size = computed(() => {
-  const view = props.view;
   return view.type === 'section'
     ? (state.data.sections.find((s) => s.id === view.id)?.links.length ?? 0)
     : 0;
 });
 const submitLabel = computed(() => {
-  switch (props.view.type) {
+  switch (view.type) {
     case 'login':
       return ui.value.account.signIn;
     case 'setup':
@@ -35,7 +44,6 @@ const submitLabel = computed(() => {
   }
 });
 function remove() {
-  const view = props.view;
   if (!('id' in view) || !view.id) return;
   if (size.value && !confirmDelete.value) {
     confirmDelete.value = true;
@@ -90,6 +98,8 @@ function remove() {
         <ItemFields
           v-else-if="view.type === 'engine' || view.type === 'section' || view.type === 'link'"
           :view="view"
+          v-model:destination="destination"
+          :target="target"
         />
         <CredentialFields v-else :mode="view.type" />
       </div>

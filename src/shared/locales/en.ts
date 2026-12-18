@@ -4,6 +4,7 @@ export default {
   sectionFormat: 'Invalid section.',
   sectionId: 'Each section needs a unique ID.',
   sectionName: 'Invalid section name.',
+  sectionLayout: 'Invalid section layout.',
   linkSharing: 'Invalid link visibility.',
   linkFormat: 'Invalid link.',
   linkId: 'Each link needs a unique ID.',

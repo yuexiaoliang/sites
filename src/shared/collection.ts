@@ -1,6 +1,9 @@
 import { ValidationError, type ErrorCode } from './errors.ts';
 import { validateEngine } from './search.ts';
 
+// A long title must survive moves between article lists and regular cards.
+export const LINK_NAME_LIMIT = 1024;
+
 export interface Link {
   id: string;
   name: string;
@@ -15,6 +18,7 @@ export interface Section {
   id: string;
   name: string;
   private: boolean;
+  layout?: 'cards' | 'articles';
   links: Link[];
 }
 export interface SearchEngine {
@@ -75,9 +79,13 @@ export function validateCollection(data: unknown): asserts data is Collection {
   for (const section of data.sections) {
     checkItem(section, ids, 'section');
     check(typeof section.private === 'boolean', 'visibility');
+    check(
+      section.layout === undefined || section.layout === 'cards' || section.layout === 'articles',
+      'sectionLayout',
+    );
     check(Array.isArray(section.links), 'missingLinks');
     for (const link of section.links) {
-      checkItem(link, ids, 'link');
+      checkItem(link, ids, 'link', LINK_NAME_LIMIT);
       check(link.shared === undefined || typeof link.shared === 'boolean', 'linkSharing');
       check(link.private === undefined || typeof link.private === 'boolean', 'linkSharing');
       check(!(link.private && link.shared), 'linkSharing');

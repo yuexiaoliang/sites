@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { fixture, legacy } from '../helpers/collection.ts';
 import { parseBoard } from '../../src/shared/api.ts';
+import { LINK_NAME_LIMIT } from '../../src/shared/collection.ts';
 import { openStore } from '../../src/server/db/store.ts';
 
 async function start(t: TestContext) {
@@ -186,6 +187,77 @@ test('new databases start empty with no preset password or imported links', asyn
     store.read(false).searchEngines.map(({ id }) => id),
     ['google', 'bing'],
   );
+});
+
+test('article layouts and long titles are validated before a board is saved', async (t) => {
+  const { get, send, setup } = await start(t);
+  const cookie = await setup();
+  const data = parseBoard(await (await get(cookie)).json());
+  const headers = { cookie, 'If-Match': '"1"' };
+  const [section] = data.sections;
+  const [link] = section.links;
+  for (const layout of ['article', true, null]) {
+    const invalid = { ...data, sections: [{ ...section, layout }] };
+    assert.equal((await send('data', invalid, headers)).status, 400);
+    assert.throws(() => parseBoard(invalid), { code: 'sectionLayout' });
+  }
+  section.layout = 'articles';
+  link.name = '文'.repeat(LINK_NAME_LIMIT + 1);
+  assert.equal((await send('data', data, headers)).status, 400);
+  link.name = link.name.slice(1);
+  assert.equal((await send('data', data, headers)).status, 200);
+  assert.deepEqual(parseBoard(await (await get(cookie)).json()).sections, data.sections);
+  assert.deepEqual((await (await get()).json()).sections, []);
+});
+
+test('v3 upgrade keeps existing cards and visibility, article lists survive restart and restore', (t) => {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'sites-articles-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const old = new DatabaseSync(path.join(directory, 'sites.sqlite'));
+  try {
+    for (const file of ['schema.sql', '002-link-sharing.sql', '003-link-privacy.sql'])
+      old.exec(fs.readFileSync(new URL('../../src/server/db/' + file, import.meta.url), 'utf8'));
+    old.exec(`
+      INSERT INTO sections VALUES ('s','Reading',1,0), ('p','Sites',0,1);
+      INSERT INTO links VALUES ('one','s','One','https://example.org/1','First',0,1,0),
+        ('two','s','Two','https://example.org/2','Second',1,0,0),
+        ('three','p','Three','https://example.org/3','Third',0,0,1);
+      INSERT INTO engines VALUES ('custom','Search','https://example.org/?q={query}',0);
+    `);
+  } finally {
+    old.close();
+  }
+  const store = openStore(directory);
+  const board = store.read(true);
+  const guest = store.read().sections;
+  try {
+    assert.ok(board.sections.every((section) => section.layout === undefined));
+    assert.deepEqual(
+      guest.map((s) => s.links.map((l) => l.id)),
+      [['one'], []],
+    );
+    board.sections[0].layout = 'articles';
+    board.sections[0].links[0].name = 'Long title '.repeat(30);
+    assert.ok(store.save(board, board.version));
+    store.backup(new Date('2026-10-03T12:00:00Z'));
+  } finally {
+    store.close();
+  }
+  for (const copy of [
+    openStore(directory),
+    openStore(path.join(directory, 'copy'), path.join(directory, 'backups', '2026-10-03.json')),
+  ]) {
+    t.after(() => copy.close());
+    assert.deepEqual(copy.read(true).sections, board.sections);
+    assert.deepEqual(copy.read().sections, [
+      {
+        ...guest[0],
+        layout: 'articles',
+        links: [{ ...guest[0].links[0], name: board.sections[0].links[0].name }],
+      },
+      guest[1],
+    ]);
+  }
 });
 
 test('guest API returns the original heading and only explicitly shared links with their notes', async (t) => {

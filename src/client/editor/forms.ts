@@ -1,6 +1,7 @@
 import { ui } from '../i18n.ts';
 import { ref } from 'vue';
 import { validateEngine } from '../../shared/search.ts';
+import { LINK_NAME_LIMIT } from '../../shared/collection.ts';
 import { allowMove } from '../board/move.ts';
 import { commit } from '../collection.ts';
 import { updateAccess } from '../session.ts';
@@ -14,7 +15,9 @@ type Fields = Record<string, string>;
 async function saveItem(dialog: EditView, fields: Fields) {
   const name = fields.name.trim();
   if (!name) throw new Error(ui.value.editor.requiredName);
-  const target = state.data.sections.find((section) => section.id === fields.section);
+  const draftSection = dialog.type === 'link' ? dialog.draftSection : undefined;
+  const target =
+    draftSection ?? state.data.sections.find((section) => section.id === fields.section);
   const { id, type } = dialog;
   const url =
     type === 'engine'
@@ -43,7 +46,11 @@ async function saveItem(dialog: EditView, fields: Fields) {
         }
         case 'section': {
           const current = state.data.sections.find((section) => section.id === id);
-          const values = { name, private: fields.private === 'on' };
+          const values = {
+            name,
+            private: fields.private === 'on',
+            layout: fields.layout === 'articles' ? ('articles' as const) : undefined,
+          };
           if (current) {
             Object.assign(current, values);
             if (!values.private) for (const link of current.links) delete link.shared;
@@ -52,6 +59,7 @@ async function saveItem(dialog: EditView, fields: Fields) {
         }
         case 'link': {
           if (!target) return;
+          if (draftSection) state.data.sections.push(draftSection);
           const current = id && locate(id);
           const values = {
             name,
@@ -59,8 +67,10 @@ async function saveItem(dialog: EditView, fields: Fields) {
             desc: fields.desc.trim(),
             ...visibility,
           };
-          if (!current) target.links.unshift({ ...values, id: uid() });
-          else {
+          if (!current) {
+            target.links.unshift({ ...values, id: uid() });
+            if (target.layout === 'articles' && state.active !== 'all') state.active = target.id;
+          } else {
             Object.assign(current.link, values);
             if (current.section !== target) {
               current.section.links = current.section.links.filter((item) => item.id !== id);
@@ -72,6 +82,8 @@ async function saveItem(dialog: EditView, fields: Fields) {
       }
     },
     id ? ui.value.feedback.updated(name) : ui.value.feedback.added(name),
+    true,
+    !id && target?.layout === 'articles' ? target.id : undefined,
   );
 }
 
@@ -122,6 +134,14 @@ export function useEditorForm(dialog: Dialog) {
     const fields: Fields = {};
     for (const [key, value] of new FormData(form))
       if (typeof value === 'string') fields[key] = value;
+    if (dialog.type === 'link') {
+      fields.name = fields.name.trim().replace(/[\r\n]+/g, ' ');
+      if (fields.name.length > LINK_NAME_LIMIT)
+        return invalid(
+          ui.value.editor.nameTooLong(LINK_NAME_LIMIT),
+          form.querySelector('[name="name"]'),
+        );
+    }
     submitting.value = true;
     try {
       switch (dialog.type) {

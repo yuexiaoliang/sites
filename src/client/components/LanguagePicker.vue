@@ -207,7 +207,7 @@ button {
     background: var(--surface-2);
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .language-trigger {
     min-width: 44px;
     min-height: 44px;

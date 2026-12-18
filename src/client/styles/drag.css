@@ -47,26 +47,38 @@ body.is-dragging * {
   background-color: #e6ebff !important;
 }
 .drop-before::before,
-.drop-after::after {
+.drop-after::after,
+.drop-above::before,
+.drop-below::after {
   content: '';
   position: absolute;
   z-index: 2;
-  width: 3px;
-  top: 0;
-  bottom: 0;
   border-radius: 3px;
   background: var(--accent);
   box-shadow: 0 0 0 3px #3b5bf00d;
+  animation: drop-marker 160ms var(--ease) both;
 }
 .drop-before::before {
-  left: -6px;
+  inset: 0 auto 0 -6px;
+  width: 3px;
 }
 .drop-after::after {
-  right: -6px;
+  inset: 0 -6px 0 auto;
+  width: 3px;
 }
-.drop-before::before,
-.drop-after::after {
-  animation: drop-marker 160ms var(--ease) both;
+.drop-above::before {
+  inset: -5px 0 auto;
+  height: 3px;
+}
+.drop-below::after {
+  inset: auto 0 -5px;
+  height: 3px;
+}
+.link-card--article.drop-above::before {
+  top: -2px;
+}
+.link-card--article.drop-below::after {
+  bottom: -2px;
 }
 @keyframes drop-marker {
   from {

@@ -1,11 +1,11 @@
 import type { SessionAction } from '../shared/api.ts';
 import { reactive, ref, computed } from 'vue';
-import type { Collection } from '../shared/collection.ts';
+import type { Collection, Section } from '../shared/collection.ts';
 import { normalizeEngines, parseInput } from '../shared/search.ts';
 
 export type AccountView = Exclude<SessionAction, 'logout'>;
 export type EditView =
-  | { type: 'link'; id?: string; sectionId?: string }
+  | { type: 'link'; id?: string; sectionId?: string; draftSection?: Section }
   | { type: 'section'; id?: string }
   | { type: 'engine'; id?: string };
 export type Dialog =

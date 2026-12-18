@@ -6,7 +6,7 @@ Sites is a self-hosted bookmark homepage for one editor and many readers. Organi
 
 The web app uses Vue 3, TypeScript and Vite. The server runs TypeScript directly on Node.js and stores data in its built-in SQLite database.
 
-![Admin view with a private Figma link in Design inspiration and only the reading list shared in Project resources](docs/preview.en.png)
+![Admin view with site cards, two columns of saved articles, a private Figma link and only the reading list shared in Project resources](docs/preview.en.png)
 
 ## Choose a language
 
@@ -24,7 +24,7 @@ npm start
 
 Open [Sites](http://127.0.0.1:38471/) and choose **Set password**. The startup log shows the path to the file containing your one-time setup code. By default, this is `.local/setup-code.txt`. Copy the code into the form and choose an admin password of at least 12 characters. Sites deletes the code file once setup succeeds.
 
-A new database starts empty. Create a section, then add your first link. On subsequent starts, run `npm start`. After updating the source, reinstall dependencies, rebuild and restart.
+A new database starts empty. You can [save an article](#save-articles) right away or create a section and add a link. On subsequent starts, run `npm start`. After updating the source, reinstall dependencies, rebuild and restart.
 
 ## Control access
 
@@ -51,6 +51,16 @@ Google and Bing are included by default. As an admin, choose **Manage search eng
 | Reorder links or sections     | Sign in and drag a handle. On a phone, press and hold it first. You can also focus the handle and use the arrow keys.      |
 | Move several links            | Choose **Select**, mark links and choose a destination. Sites asks for confirmation if moving links will make them public. |
 | Undo                          | Choose **Undo** or press Ctrl / Cmd + Z. The current page keeps up to 30 changes.                                          |
+
+### Save articles
+
+Sign in and choose **Save article** (**Article** on the mobile toolbar). Enter the title and URL. If you have no article list yet, saving creates a private section named **Saved articles**.
+
+Articles appear in two columns on wide screens and one on narrow screens. Use the note as a custom title or leave it blank to show the original. Titles longer than two lines end with an ellipsis. On a computer, hover over the title to read it in full.
+
+Only the domain appears below the title. Click either to open the article. You can still search and edit the original title and full URL. The same [sharing rules](#control-access) apply.
+
+When creating or editing a section, choose **Article list** or **Site cards** under **Layout**. Switching layouts keeps the bookmarks intact.
 
 ## Save and restore
 

@@ -7,7 +7,7 @@ import { importData } from './import.ts';
 import { backupCollection } from './backup.ts';
 
 type Settings = { version: number; password_hash: string | null };
-type BoardRow = { id: string; name: string; private: number } & (
+type BoardRow = { id: string; name: string; private: number; layout: string } & (
   | { link_id: null }
   | {
       link_id: string;
@@ -41,14 +41,14 @@ export function openStore(directory: string, importFile?: string | null) {
   function replaceRows(data: Collection) {
     db.exec('DELETE FROM sections; DELETE FROM engines;');
     const saveSection = db.prepare(
-      'INSERT INTO sections (id, name, private, pos) VALUES (?, ?, ?, ?)',
+      'INSERT INTO sections (id, name, private, pos, layout) VALUES (?, ?, ?, ?, ?)',
     );
     const saveLink = db.prepare(
       'INSERT INTO links (id, section_id, name, url, description, pos, shared, private) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     );
     const saveEngine = db.prepare('INSERT INTO engines (id, name, url, pos) VALUES (?, ?, ?, ?)');
     data.sections.forEach((s, i) => {
-      saveSection.run(s.id, s.name, Number(s.private), i);
+      saveSection.run(s.id, s.name, Number(s.private), i, s.layout ?? 'cards');
       s.links.forEach((link, j) =>
         saveLink.run(
           link.id,
@@ -68,12 +68,16 @@ export function openStore(directory: string, importFile?: string | null) {
   try {
     transaction(() => {
       const schema = db.prepare('PRAGMA user_version').get()?.user_version;
-      if (schema === 3) return;
-      if (schema !== 0 && schema !== 1 && schema !== 2) throw new Error(cli.schema);
-      if (schema === 0) db.exec(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
-      if (schema < 2)
-        db.exec(fs.readFileSync(new URL('./002-link-sharing.sql', import.meta.url), 'utf8'));
-      db.exec(fs.readFileSync(new URL('./003-link-privacy.sql', import.meta.url), 'utf8'));
+      const migrations = [
+        'schema.sql',
+        '002-link-sharing.sql',
+        '003-link-privacy.sql',
+        '004-section-layout.sql',
+      ];
+      if (typeof schema !== 'number' || schema < 0 || schema > migrations.length)
+        throw new Error(cli.schema);
+      for (const file of migrations.slice(schema))
+        db.exec(fs.readFileSync(new URL(file, import.meta.url), 'utf8'));
       if (schema === 0) replaceRows(importData(importFile));
     });
   } catch (error) {
@@ -87,7 +91,7 @@ export function openStore(directory: string, importFile?: string | null) {
   // Filter links in the join so a public heading survives even when every link
   // is hidden. Private headings require at least one visible link.
   const selectBoard = db.prepare(`
-    SELECT s.id, s.name, s.private, l.id AS link_id, l.name AS link_name,
+    SELECT s.id, s.name, s.private, s.layout, l.id AS link_id, l.name AS link_name,
            l.url, l.description, l.shared, l.private AS link_private
     FROM sections AS s
     LEFT JOIN links AS l ON l.section_id = s.id
@@ -107,6 +111,7 @@ export function openStore(directory: string, importFile?: string | null) {
             id: row.id,
             name: row.name,
             private: admin && Boolean(row.private),
+            ...(row.layout === 'articles' ? { layout: row.layout } : {}),
             links: [],
           });
         }

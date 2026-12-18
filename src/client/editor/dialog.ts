@@ -2,7 +2,8 @@ import { nextTick } from 'vue';
 import { closeLinkHints } from '../board/hints.ts';
 import { hideSearchHelp } from '../search/help.ts';
 import { type Dialog, state } from '../state.ts';
-import { $, background, mobile } from '../ui/elements.ts';
+import { $, background, mobile, uid } from '../ui/elements.ts';
+import { ui } from '../i18n.ts';
 import { animate, cancelMotion, reveal } from '../ui/motion.ts';
 
 const authViews = ['login', 'setup', 'password'];
@@ -12,9 +13,30 @@ let dialogVersion = 0,
 export function addLink(sectionId?: string) {
   return openDialog({
     type: 'link',
-    sectionId: sectionId ?? (state.active === 'all' ? undefined : state.active),
+    sectionId:
+      sectionId ??
+      (state.active === 'all'
+        ? state.data.sections.find((s) => s.layout !== 'articles')?.id
+        : state.active),
   });
 }
+
+export function addArticle() {
+  const articles = state.data.sections.filter((section) => section.layout === 'articles');
+  const target = articles.find((section) => section.id === state.active) ?? articles[0];
+  if (target) return addLink(target.id);
+  return openDialog({
+    type: 'link',
+    draftSection: {
+      id: uid(),
+      name: ui.value.board.articles,
+      layout: 'articles',
+      private: true,
+      links: [],
+    },
+  });
+}
+
 async function openDialog(dialog: Dialog) {
   if (!state.ready) return;
   if (state.conflict && !authViews.includes(dialog.type)) {
@@ -30,7 +52,8 @@ async function openDialog(dialog: Dialog) {
   const version = ++dialogVersion;
   if (!wasOpen)
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  if (dialog.type === 'link' && !state.data.sections.length) dialog = { type: 'section' };
+  if (dialog.type === 'link' && !dialog.draftSection && !state.data.sections.length)
+    dialog = { type: 'section' };
   if (dialog.type === 'move') {
     const ids = new Set(dialog.ids);
     dialog.ids = state.data.sections
@@ -81,7 +104,9 @@ async function openDialog(dialog: Dialog) {
     if (version !== dialogVersion) return;
     const input =
       !mobile() || !('id' in dialog && dialog.id)
-        ? document.querySelector<HTMLInputElement>('#editor-fields input')
+        ? document.querySelector<HTMLElement>(
+            '#editor-fields input:not([type="hidden"]), #editor-fields textarea',
+          )
         : null;
     (input || $('#editor-panel')).focus({ preventScroll: true });
   });

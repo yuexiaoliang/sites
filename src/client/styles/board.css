@@ -155,10 +155,14 @@
   display: flex;
   gap: 2px;
 }
-.grid {
+.grid,
+.article-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
+}
+.article-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .link-card {
   position: relative;
@@ -294,6 +298,40 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.link-card--article .card-link {
+  align-self: stretch;
+  min-height: 60px;
+  padding: 10px 6px;
+}
+.article-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+}
+.article-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.article-url {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.link-card--article .card-link:hover {
+  color: var(--accent-hover);
 }
 .card-menu {
   width: 32px;
@@ -443,9 +481,15 @@
   box-shadow: 0 5px 25px #17213720;
 }
 #toast-message {
+  min-width: 0;
   max-width: 420px;
   font-size: 12px;
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  overflow: hidden;
 }
 .toast .btn,
 .toast .icon-btn {

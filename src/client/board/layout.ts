@@ -121,10 +121,14 @@ async function restoreLayout(before: Layout) {
   animateLayout(before);
 }
 
-async function filterSection(sectionId: string) {
+function filterSection(sectionId: string) {
+  if (sectionId === state.active) return revealActiveTab();
   const before = layoutSnapshot();
   state.active = sectionId;
-  await restoreLayout(before);
+  return restoreLayout(before);
+}
+
+function revealActiveTab() {
   const active = $('#tabs .is-active'),
     tab = active.getBoundingClientRect(),
     bar = $('#tabs').getBoundingClientRect();
@@ -135,4 +139,4 @@ async function filterSection(sectionId: string) {
     });
 }
 
-export { layoutSnapshot, restoreLayout, followSection, filterSection };
+export { layoutSnapshot, restoreLayout, followSection, filterSection, revealActiveTab };

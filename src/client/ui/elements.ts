@@ -1,4 +1,4 @@
-import { validateUrl } from '../../shared/collection.ts';
+import { validateUrl, type Link, type Section } from '../../shared/collection.ts';
 
 // Select fixed elements after the app has mounted. Optional nodes use querySelector directly.
 export function $<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -8,6 +8,10 @@ export function $<T extends HTMLElement = HTMLElement>(selector: string) {
 }
 export const mobile = () => matchMedia('(max-width: 640px)').matches;
 export const background = () => [$('.page'), $('#actionbar'), $('#toast')];
+
+export function linkTitle(section: Section, link: Link) {
+  return section.layout === 'articles' ? link.desc?.trim() || link.name : link.name;
+}
 
 export function nameHue(name: string) {
   let hue = 0;

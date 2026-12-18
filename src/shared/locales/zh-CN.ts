@@ -4,6 +4,7 @@ export default {
   sectionFormat: '板块格式无效',
   sectionId: '板块必须使用唯一标识',
   sectionName: '板块名称无效',
+  sectionLayout: '板块显示方式无效',
   linkSharing: '链接的可见范围无效',
   linkFormat: '链接格式无效',
   linkId: '链接必须使用唯一标识',

@@ -4,14 +4,16 @@ import { pointer, type LinkDrag } from '../drag/state.ts';
 import { closeLinkHints } from '../board/hints.ts';
 import { moveLinks } from '../board/move.ts';
 import { locate, state } from '../state.ts';
-import { $, nameHue, mobile } from '../ui/elements.ts';
+import { $, linkTitle, mobile } from '../ui/elements.ts';
 import { speak } from '../ui/feedback.ts';
 import { animate, reveal, setText } from '../ui/motion.ts';
 
+const dropClasses = ['drop-over', 'drop-before', 'drop-after', 'drop-above', 'drop-below'];
+
 function clearDrop() {
   document
-    .querySelectorAll('.drop-over,.drop-before,.drop-after')
-    .forEach((node) => node.classList.remove('drop-over', 'drop-before', 'drop-after'));
+    .querySelectorAll('.' + dropClasses.join(',.'))
+    .forEach((node) => node.classList.remove(...dropClasses));
 }
 
 function updateDrop() {
@@ -35,14 +37,17 @@ function updateDrop() {
       return;
     }
     const rect = target.getBoundingClientRect();
-    const after = mobile()
+    // Use the destination grid's actual layout, including when dragging across sections.
+    const singleColumn = rect.width > target.parentElement!.clientWidth / 2;
+    const after = singleColumn
       ? drag.y > rect.top + rect.height / 2
       : drag.x > rect.left + rect.width / 2;
     const index = section.links.findIndex((l) => l.id === target.dataset.linkId);
     before = after
       ? section.links.slice(index + 1).find((l) => !drag.ids.includes(l.id))?.id || null
       : target.dataset.linkId;
-    dropClass = after ? 'drop-after' : 'drop-before';
+    if (singleColumn) dropClass = after ? 'drop-below' : 'drop-above';
+    else dropClass = after ? 'drop-after' : 'drop-before';
   }
   if (!target.classList.contains(dropClass)) {
     clearDrop();
@@ -103,17 +108,18 @@ function showLinkDrag(drag: LinkDrag) {
 
   drag.ghost.className = 'drag-ghost';
   drag.ghost.setAttribute('aria-hidden', 'true');
-  const name = locate(drag.ids[0])!.link.name;
-  const avatar = document.createElement('span');
-  avatar.className = 'avatar';
-  avatar.style.setProperty('--hue', String(nameHue(name)));
-  avatar.textContent = name.charAt(0).toUpperCase();
+  const { section, link } = locate(drag.ids[0])!;
   const label = document.createElement('strong');
-  label.textContent = drag.ids.length > 1 ? ui.value.common.linkCount(drag.ids.length) : name;
-  drag.ghost.append(avatar, label);
+  label.textContent =
+    drag.ids.length > 1 ? ui.value.common.linkCount(drag.ids.length) : linkTitle(section, link);
+  for (const node of document.querySelectorAll<HTMLElement>('#main .link-card')) {
+    if (!drag.ids.includes(node.dataset.linkId!)) continue;
+    node.classList.add('drag-source');
+    const avatar = node.querySelector('.avatar');
+    if (avatar) drag.ghost.append(avatar.cloneNode(true));
+  }
+  drag.ghost.append(label);
   document.body.append(drag.ghost);
-  for (const node of document.querySelectorAll<HTMLElement>('#main .link-card'))
-    if (drag.ids.includes(node.dataset.linkId!)) node.classList.add('drag-source');
   $('#drag-label').hidden = false;
   $('#drag-label').textContent = ui.value.board.dragToSection;
   reveal([$('#drag-label')], { distance: 5 });
